@@ -18,7 +18,7 @@ function render(){const s=game.s,e=game.sEnemy,a=game.intent();
  $('drawCount').textContent=s.draw.length;$('discardCount').textContent=s.discard.length;$('exile').textContent=`소멸 ${s.exile.length}장 · 전체 덱 ${s.deck.length}장`;
  $('route').innerHTML=schools.map((school,i)=>`<span class="node ${i<=s.school?'active':''}" title="${school.name}"></span>`).join('');
  $('hint').textContent=s.phase==='discard'?'버릴 카드 1장을 선택하세요.':s.phase==='upgrade'?'강화할 구종을 선택하세요.':'패스트볼로 분류된 카드는 모두 같은 구종입니다.';
- $('badge').textContent=s.testing?'TEST RUN / 도감으로 카드·아이템 추가됨':'대회 목업 / 3개 학교 · 9명의 타자';$('log').textContent=s.message;
+ $('badge').textContent=s.testing?'TEST RUN / 도감으로 카드·아이템 추가됨':'대회 목업 / 3개 학교 · 27명의 타자';$('log').textContent=s.message;
  $('item').innerHTML=s.items.length?s.items.map(id=>`<button class="item-chip" data-item="${id}" title="${items[id].text}">${items[id].name}</button>`).join(''):'보유 아이템 없음 · 학교 클리어 보상에서 획득';
  document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{const x=items[b.dataset.item];show(`<h2>${x.name}</h2><p>${x.text}</p><button class="action" id="close">닫기</button>`);closeButton()});
  $('hand').innerHTML='';for(const c of s.hand){const def=cards[c.id],b=document.createElement('button');b.className=`card ${def.type} ${def.pitch&&s.last&&s.last!==def.pitch?'combo':''}`;b.innerHTML=cardHTML(c.id,true);b.disabled=s.phase==='play'?!game.canPlay(c.uid):s.phase==='upgrade'?!def.pitch:s.phase!=='discard';b.onclick=()=>{const was=s.phase;if(game.choose(c.uid)){if(was==='play'&&def.pitch){pitchAnimation();flash(s.message)}render();phaseDialog()}};$('hand').append(b)}
@@ -49,7 +49,7 @@ function catalog(tab='cards'){
 $('end').onclick=()=>{if(game.endTurn()){render();phaseDialog()}};
 $('restart').onclick=()=>{show('<h2>새 도전을 시작할까요?</h2><p>현재 도전의 덱과 아이템이 초기화됩니다.</p><button class="action" id="confirm">새 도전 시작</button><button class="action" id="close">취소</button>');$('confirm').onclick=start;closeButton()};
 $('drawPile').onclick=()=>pile('draw','뽑을 카드 — 이름순');$('discardPile').onclick=()=>pile('discard','버린 카드');$('catalog').onclick=()=>catalog();
-$('help').onclick=()=>{show('<h2>아웃메이커 전투 안내</h2><p>행동력 3으로 손패 5장을 사용합니다. 타자의 공략치를 0으로 만들면 승리합니다.<br><br>턴 종료 시 상대가 예고한 행동을 합니다. 수비로 막지 못한 만큼 스태미나가 줄고, 0이면 탈락합니다. 준비 행동은 완전 방어 아이템을 발동시키지 않습니다. 6-4-3은 피해를 받지 않으면 발동합니다.<br><br>직전 구종은 턴이 바뀌어도 유지됩니다. 패스트볼로 분류된 카드는 모두 같은 구종입니다.<br><br>학교마다 타자 3명, 총 3개 학교를 돌파하면 우승입니다. 학교 클리어 시 스태미나 15 회복과 아이템 보상을 얻습니다.<br><br>도감에서 모든 카드와 아이템을 직접 추가해 시험할 수 있습니다. 상대 패턴은 임시이며 진행 상황은 저장되지 않습니다.</p><button class="action" id="close">닫기</button>');closeButton()};
+$('help').onclick=()=>{show('<h2>아웃메이커 전투 안내</h2><p>행동력 3으로 손패 5장을 사용합니다. 타자의 공략치를 0으로 만들면 승리합니다.<br><br>턴 종료 시 상대가 예고한 행동을 합니다. 수비로 막지 못한 만큼 스태미나가 줄고, 0이면 탈락합니다. 준비 행동은 완전 방어 아이템을 발동시키지 않습니다. 6-4-3은 피해를 받지 않으면 발동합니다.<br><br>직전 구종은 턴이 바뀌어도 유지됩니다. 패스트볼로 분류된 카드는 모두 같은 구종입니다.<br><br>학교마다 타자 9명, 총 3개 학교를 돌파하면 우승입니다. 학교 클리어 시 스태미나 15 회복과 아이템 보상을 얻습니다.<br><br>도감에서 모든 카드와 아이템을 직접 추가해 시험할 수 있습니다. 상대 패턴은 임시이며 진행 상황은 저장되지 않습니다.</p><button class="action" id="close">닫기</button>');closeButton()};
 $('modal').addEventListener('cancel',e=>{if(['startItem','reward','itemReward','over','won'].includes(game.s.phase))e.preventDefault()});
 render();phaseDialog();
 

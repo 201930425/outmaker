@@ -48,8 +48,14 @@ const items = {
 const opponentTemplates = [
  {name:'적극적인 신인',hp:17.5,pattern:[{name:'과감한 스윙',hit:8},{name:'강공',hit:12}]},
  {name:'한 방을 노리는 장타자',hp:22.5,pattern:[{name:'홈런 스윙 준비',hit:0},{name:'홈런 스윙',hit:24}]},
+ {name:'밀어치는 교타자',hp:24,pattern:[{name:'밀어치기',hit:7},{name:'코스 살피기',hit:0},{name:'정교한 타격',hit:14}]},
+ {name:'끈질긴 커트 타자',hp:26,pattern:[{name:'연속 커트',hit:4,count:3},{name:'짧은 스윙',hit:8}]},
+ {name:'초구를 노리는 타자',hp:27.5,pattern:[{name:'기습 강공',hit:16},{name:'호흡 고르기',hit:0},{name:'짧게 끊어치기',hit:9}]},
+ {name:'차분한 선구안 타자',hp:30,pattern:[{name:'구종 관찰',hit:0},{name:'노림수 타격',hit:18},{name:'연속 커트',hit:5,count:2}]},
+ {name:'연타형 중심 타자',hp:32,pattern:[{name:'연속 타격',hit:5,count:3},{name:'스윙 조정',hit:0},{name:'강한 타구',hit:20}]},
+ {name:'장타를 노리는 부주장',hp:35,pattern:[{name:'묵직한 타구',hit:12},{name:'큰 스윙 준비',hit:0},{name:'장타 스윙',hit:26}]},
  {name:'노련한 4번 타자',hp:37.5,pattern:[{name:'날카로운 타구',hit:10},{name:'끈질긴 커트',hit:6,count:3},{name:'결정적인 한 방 준비',hit:0},{name:'풀 스윙',hit:28}]}
 ];
-// Provisional opponents: school-specific patterns will be designed separately.
-const schools = ['첫 번째 학교','두 번째 학교','결승 학교'].map(name=>({name,batters:opponentTemplates}));
+// Playtime prototype: all schools use the same nine-opponent lineup for now.
+const schools = ['첫 번째 학교','두 번째 학교','결승 학교'].map(name=>({name,batters:opponentTemplates.map(b=>({...b,pattern:b.pattern.map(a=>({...a}))}))}));
 const starterDeck=['fast','fast','fast','fast','guard','guard','guard','guard','slider','shake'];
