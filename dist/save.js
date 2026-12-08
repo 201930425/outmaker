@@ -1,5 +1,5 @@
 // A single browser-local run. Never treat stored display strings as HTML.
-const runKey='outmaker.expansion.run.v2';
+const runKey='outmaker.bracket.run.v3';
 const saveLists=['hand','draw','discard','exile'];
 const phases=new Set(['play','discard','upgrade','discount','reward','dugout','brush','itemReward','over','won']);
 const pitchNames=new Set(Object.values(cards).map(card=>card.pitch).filter(Boolean));
@@ -7,11 +7,13 @@ function loadRun(storage){
  try{
   storage??=localStorage;
   const raw=JSON.parse(storage.getItem(runKey));
-  if(raw?.version!==2||!Number.isSafeInteger(raw.serial)||raw.serial<1)return null;
+  if(raw?.version!==3||!Number.isSafeInteger(raw.serial)||raw.serial<1)return null;
   const s=raw.state, n=x=>Number.isFinite(x)&&x>=0;
-  if(!s||!phases.has(s.phase)||!Number.isInteger(s.school)||!Number.isInteger(s.batter)||!schools[s.school]?.batters[s.batter]||
+  if(!Array.isArray(s?.route)||s.route.length!==roundSizes.length||!s.route.every((pick,i)=>Number.isInteger(pick)&&schoolPools[i]?.[pick]))return null;
+  const school=schoolPools[s.school]?.[s.route[s.school]];
+  if(!s||!phases.has(s.phase)||!Number.isInteger(s.school)||!Number.isInteger(s.batter)||!school?.batters[s.batter]||
    ![s.seed,s.rng].every(v=>Number.isInteger(v)&&v>=0&&v<=4294967295)||
-   ![s.action,s.nextAction].every(v=>Number.isInteger(v)&&v>=0&&v<schools[s.school].batters[s.batter].pattern.length)||
+   ![s.action,s.nextAction].every(v=>Number.isInteger(v)&&v>=0&&v<school.batters[s.batter].pattern.length)||
    !s.discounts||typeof s.discounts!=='object'||Array.isArray(s.discounts)||!Object.entries(s.discounts).every(([k,v])=>/^\d+$/.test(k)&&n(v))||
    !Number.isSafeInteger(s.turn)||s.turn<1||![s.hp,s.maxHp,s.enemy,s.energy,s.shield,s.power,s.fastCount,s.defenseCount,s.pitchCount,s.nextPitchBonus,s.enemyBonus,s.crisis].every(n)||
    (s.enemyShield!==undefined&&!n(s.enemyShield))||s.hp>s.maxHp||s.maxHp<=0||typeof s.testing!=='boolean'||typeof s.message!=='string'||
@@ -40,5 +42,5 @@ function clearRun(storage){
 }
 function saveRun(game,storage){
  if(!phases.has(game.s.phase))return false;
- try{(storage??localStorage).setItem(runKey,JSON.stringify({version:2,serial:game.serial,state:game.s}));return true}catch{return false}
+ try{(storage??localStorage).setItem(runKey,JSON.stringify({version:3,serial:game.serial,state:game.s}));return true}catch{return false}
 }

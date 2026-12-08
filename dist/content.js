@@ -7,53 +7,98 @@ const magicTemplates = {
  thunderSinker:{name:'번개 싱커',pitch:'싱커',magic:'thunder',cue:'수비 후 역공',describe:n=>`피해 ${n.damage}. 상대가 공격하고 지금 수비력으로 스태미나 손실이 없다면 추가 피해 ${n.bonusDamage}.`},
  eclipseFork:{name:'월식 포크',pitch:'포크볼',magic:'eclipse',cue:'스태미나 위기',exhaust:true,describe:n=>`피해 ${n.damage}. 스태미나 ${n.hpPercent}% 이하라면 실제 피해만큼 최대 ${n.healCap} 회복. 소멸.`},
 };
-function magicCard(id,n=magicTuning[id]){const {describe,...meta}=magicTemplates[id];return {...meta,...n,type:'pitch',art:`card-art/${id}.png`,text:describe(n)}}
+const ordinaryTemplates={
+ fast:{name:'포심',type:'pitch',pitch:'패스트볼',describe:n=>`피해 ${n.damage}.`},
+ two:{name:'투심',type:'pitch',pitch:'패스트볼',describe:n=>`피해 ${n.damage}.`},
+ repeat:{name:'연속 직구',type:'pitch',pitch:'패스트볼',describe:n=>`피해 ${n.damage}. 직전 구종이 패스트볼이면 총 ${n.repeatHits}회 던집니다.`},
+ slider:{name:'슬라이더',type:'pitch',pitch:'슬라이더',describe:n=>`피해 ${n.damage}. 구종 연계 시 추가 피해 ${n.bonusDamage}.`},
+ change:{name:'체인지업',type:'pitch',pitch:'체인지업',describe:n=>`피해 ${n.damage}. 구종 연계 시 수비력 ${n.comboBlock}.`},
+ curve:{name:'커브',type:'pitch',pitch:'커브',describe:n=>`피해 ${n.damage}. 구종 연계 시 카드 ${n.drawCards}장 뽑기.`},
+ sinker:{name:'싱커',type:'pitch',pitch:'싱커',describe:n=>`피해 ${n.damage}. 수비력 ${n.block}.`},
+ splitter:{name:'스플리터',type:'pitch',pitch:'스플리터',describe:n=>`피해 ${n.damage}. 이번 턴 수비 카드를 사용했다면 추가 피해 ${n.bonusDamage}.`},
+ guard:{name:'수비',type:'defense',describe:n=>`수비력 ${n.block}.`},
+ strong:{name:'견고한 수비',type:'defense',describe:n=>`수비력 ${n.block}.`},
+ organize:{name:'수비 조직력',type:'defense',describe:n=>`수비력 ${n.block}. 남은 수비력 전부를 다음 턴까지 유지.`},
+ doubleplay:{name:'6-4-3',type:'defense',describe:n=>`수비력 ${n.block}. 이번 턴 피해를 받지 않으면 다음 턴 모든 구종 피해 ${n.damageMultiplier}배.`},
+ dive:{name:'몸을 날린 수비',type:'defense',describe:n=>`수비력 ${n.block}.`},
+ shake:{name:'고개 젓기',type:'tactic',exhaust:true,describe:n=>`카드 ${n.drawCards}장 뽑고 손패 1장 버리기. 소멸.`},
+ power:{name:'전력투구',type:'tactic',describe:n=>`이번 턴 모든 패스트볼의 피해 +${n.bonusDamage}.`},
+ aggressive:{name:'공격적인 피칭',type:'tactic',exhaust:true,describe:n=>`이번 턴 다음 패스트볼 피해 ${n.damageMultiplier}배. 다음 내 턴까지 받는 피해 +${n.vulnerabilityPercent}%. 소멸.`},
+ tempo:{name:'완급 조절',type:'tactic',describe:n=>`이번 턴 구종 연계 카드의 비용 -${n.discount}. 최소 0.`},
+ grip:{name:'그립 조정',type:'tactic',describe:n=>`손패 구종 선택. 이번 전투 동안 해당 구종의 모든 카드 피해 +${n.upgrade}. 중첩 가능.`},
+ training:{name:'집중 훈련',type:'tactic',exhaust:true,describe:n=>`손패 구종 선택. 이번 전투 동안 해당 구종의 모든 카드 피해 +${n.upgrade}. 소멸.`},
+ crisis:{name:'위기관리',type:'tactic',describe:n=>`수비력 ${n.block}. 다음 턴 행동력 +${n.nextEnergy}.`},
+ breathe:{name:'호흡 조절',type:'tactic',exhaust:true,describe:n=>`손패 1장을 버리고 행동력 ${n.bonusEnergy} 획득. 버릴 카드 필요. 소멸.`},
+ clutch:{name:'승부처',type:'tactic',describe:n=>`이번 턴 다음 구종에 현재 수비력만큼 추가 피해. 적용 후 수비력은 기존의 ${n.retainPercent}%가 됩니다.`},
+ knuckleCurve:{name:'너클커브',type:'pitch',pitch:'너클볼',describe:n=>`${n.randomMin}~${n.randomMax}의 무작위 피해.`},
+ knuckle:{name:'너클볼',type:'pitch',pitch:'너클볼',describe:n=>`${n.randomMin}~${n.randomMax}의 무작위 피해.`},
+ extreme:{name:'극단적 시프트',type:'defense',describe:n=>`수비력 ${n.block}. 다음 턴 수비 카드 사용 불가.`},
+ brawl:{name:'밴치클리어링',type:'tactic',describe:n=>`이번 턴 사용한 구종 카드 수 × ${n.damagePerPitch}의 피해.`},
+ rest:{name:'휴식',type:'tactic',exhaust:true,describe:n=>`스태미나 ${n.heal} 회복. 소멸.`},
+ fork:{name:'포크볼',type:'pitch',pitch:'포크볼',exhaust:true,describe:n=>`피해 ${n.damage}. 실제로 준 피해만큼 스태미나 회복. 소멸.`},
+ inside:{name:'몸쪽 사시미',type:'pitch',pitch:'패스트볼',describe:n=>`피해 ${n.damage}. 이번 턴 상대의 각 타격 피해 +${n.enemyHitBonus}.`},
+ dropCurve:{name:'낙차 큰 커브',type:'pitch',pitch:'커브',describe:n=>`피해 ${n.damage}. 직전 구종이 패스트볼이면 피해 +${n.bonusDamage}, 수비력 +${n.comboBlock}.`},
+ bait:{name:'유인구',type:'pitch',pitch:'체인지업',describe:n=>`피해 ${n.damage}. 구종 연계 시 상대의 첫 타격 피해 -${n.hitReduction}. 턴당 1회.`},
+ firstStrike:{name:'초구 스트라이크',type:'pitch',pitch:'패스트볼',describe:n=>`피해 ${n.damage}. 타자에게 던지는 첫 구종이면 추가 피해 ${n.bonusDamage}.`},
+ strikeout:{name:'삼구삼진',type:'tactic',describe:n=>`이번 턴 서로 다른 구종을 ${n.requiredPitches}종 이상 던졌다면 피해 ${n.damage}. 조건 충족 후 사용.`},
+ catcherBlock:{name:'포수의 블로킹',type:'defense',describe:n=>`수비력 ${n.block}. 상대가 연타를 예고했다면 수비력 +${n.multiBlock}.`},
+ moundVisit:{name:'마운드 방문',type:'tactic',exhaust:true,describe:n=>`상대가 공격하지 않는 턴에만 사용. 스태미나 ${n.heal} 회복, 다음 턴 카드 ${n.nextDraw}장 추가. 소멸.`},
+ signSwap:{name:'사인 교환',type:'tactic',describe:n=>`손패 구종 카드 1장을 선택합니다. 이번 턴 그 카드의 비용 -${n.discount}. 중첩 가능, 최소 0.`},
+ lowSinker:{name:'낮게 제구',type:'pitch',pitch:'싱커',describe:n=>`피해 ${n.damage}. 수비력 ${n.block}. 이번 턴 수비 카드를 먼저 사용했다면 수비력 ${n.block+n.defenseBonus}.`},
+ pickoff:{name:'1루 견제',type:'defense',describe:n=>`수비력 ${n.block}. 이번 턴 다음 구종 피해 +${n.bonusDamage}.`},
+};
+function buildCard(id,n=cardTuning[id]){
+ const {describe,...meta}=magicTemplates[id]||ordinaryTemplates[id];
+ const range=n.randomMin===undefined?{}:{random:[n.randomMin,n.randomMax],damage:n.randomMin};
+ return {type:'pitch',...meta,...n,...range,art:`card-art/${id}.webp`,text:describe(n)};
+}
+
 // Shared catalogue for combat, rewards and the testing catalogue.
 const cards = {
- fast: {name:'포심',type:'pitch',pitch:'패스트볼',cost:1,damage:6,text:'피해 6.'},
- two: {name:'투심',type:'pitch',pitch:'패스트볼',cost:2,damage:14,text:'피해 14.'},
- repeat: {name:'연속 직구',type:'pitch',pitch:'패스트볼',cost:1,damage:5,text:'피해 5. 직전 구종이 패스트볼이면 한 번 더 던집니다.'},
- slider: {name:'슬라이더',type:'pitch',pitch:'슬라이더',cost:1,damage:5,text:'피해 5. 구종 연계 시 추가 피해 5.'},
- change: {name:'체인지업',type:'pitch',pitch:'체인지업',cost:1,damage:5,text:'피해 5. 구종 연계 시 수비력 5.'},
- curve: {name:'커브',type:'pitch',pitch:'커브',cost:1,damage:6,text:'피해 6. 구종 연계 시 카드 1장 뽑기.'},
- sinker: {name:'싱커',type:'pitch',pitch:'싱커',cost:1,damage:4,block:4,text:'피해 4. 수비력 4.'},
- splitter: {name:'스플리터',type:'pitch',pitch:'스플리터',cost:2,damage:12,text:'피해 12. 이번 턴 수비 카드를 사용했다면 추가 피해 6.'},
- guard: {name:'수비',type:'defense',cost:1,block:5,text:'수비력 5.'},
- strong: {name:'견고한 수비',type:'defense',cost:1,block:8,text:'수비력 8.'},
- organize: {name:'수비 조직력',type:'defense',cost:1,block:5,text:'수비력 5. 남은 수비력 전부를 다음 턴까지 유지.'},
- doubleplay: {name:'6-4-3',type:'defense',cost:2,block:8,text:'수비력 8. 이번 턴 피해를 받지 않으면 다음 턴 모든 구종 피해 2배.'},
- dive: {name:'몸을 날린 수비',type:'defense',cost:2,block:15,text:'수비력 15.'},
- shake: {name:'고개 젓기',type:'tactic',cost:0,exhaust:true,text:'카드 2장 뽑고 손패 1장 버리기. 소멸.'},
- power: {name:'전력투구',type:'tactic',cost:1,text:'이번 턴 모든 패스트볼의 피해 +4.'},
- aggressive: {name:'공격적인 피칭',type:'tactic',cost:0,exhaust:true,text:'이번 턴 다음 패스트볼 피해 2배. 다음 내 턴까지 받는 피해 +50%. 소멸.'},
- tempo: {name:'완급 조절',type:'tactic',cost:2,text:'이번 턴 구종 연계 카드의 비용 -1. 최소 0.'},
- grip: {name:'그립 조정',type:'tactic',cost:1,upgrade:3,text:'손패 구종 선택. 이번 전투 동안 해당 구종의 모든 카드 피해 +3. 중첩 가능.'},
- training: {name:'집중 훈련',type:'tactic',cost:2,upgrade:6,exhaust:true,text:'손패 구종 선택. 이번 전투 동안 해당 구종의 모든 카드 피해 +6. 소멸.'},
- crisis: {name:'위기관리',type:'tactic',cost:1,block:3,text:'수비력 3. 다음 턴 행동력 +1.'},
- breathe: {name:'호흡 조절',type:'tactic',cost:0,exhaust:true,text:'손패 1장을 버리고 행동력 1 획득. 버릴 카드 필요. 소멸.'},
- clutch: {name:'승부처',type:'tactic',cost:0,text:'이번 턴 다음 구종에 현재 수비력만큼 추가 피해. 적용 후 수비력은 절반이 됩니다.'},
- knuckleCurve: {name:'너클커브',type:'pitch',pitch:'너클볼',cost:1,damage:4,random:[4,9],text:'4~9의 무작위 피해.'},
- knuckle: {name:'너클볼',type:'pitch',pitch:'너클볼',cost:2,damage:6,random:[6,18],text:'6~18의 무작위 피해.'},
- extreme: {name:'극단적 시프트',type:'defense',cost:1,block:30,text:'수비력 30. 다음 턴 수비 카드 사용 불가.'},
- brawl: {name:'밴치클리어링',type:'tactic',cost:1,text:'이번 턴 사용한 구종 카드 수 × 5의 피해.'},
- rest: {name:'휴식',type:'tactic',cost:0,exhaust:true,text:'스태미나 5 회복. 소멸.'},
- fork: {name:'포크볼',type:'pitch',pitch:'포크볼',cost:2,damage:6,exhaust:true,text:'피해 6. 실제로 준 피해만큼 스태미나 회복. 소멸.'},
- inside: {name:'몸쪽 사시미',type:'pitch',pitch:'패스트볼',cost:2,damage:18,text:'피해 18. 이번 턴 상대의 각 타격 피해 +2.'},
- dropCurve:{name:'낙차 큰 커브',type:'pitch',pitch:'커브',cost:1,damage:4,text:'피해 4. 직전 구종이 패스트볼이면 피해 +5, 수비력 +2.'},
- bait:{name:'유인구',type:'pitch',pitch:'체인지업',cost:1,damage:3,text:'피해 3. 구종 연계 시 상대의 첫 타격 피해 -4. 턴당 1회.'},
- firstStrike:{name:'초구 스트라이크',type:'pitch',pitch:'패스트볼',cost:1,damage:4,text:'피해 4. 타자에게 던지는 첫 구종이면 추가 피해 4.'},
- strikeout:{name:'삼구삼진',type:'tactic',cost:1,text:'이번 턴 서로 다른 구종을 2종 이상 던졌다면 피해 9. 조건 충족 후 사용.'},
- catcherBlock:{name:'포수의 블로킹',type:'defense',cost:1,block:4,text:'수비력 4. 상대가 연타를 예고했다면 수비력 +4.'},
- moundVisit:{name:'마운드 방문',type:'tactic',cost:1,exhaust:true,text:'상대가 공격하지 않는 턴에만 사용. 스태미나 4 회복, 다음 턴 카드 1장 추가. 소멸.'},
- signSwap:{name:'사인 교환',type:'tactic',cost:1,text:'손패 구종 카드 1장을 선택합니다. 이번 턴 그 카드의 비용 -1. 중첩 가능, 최소 0.'},
- lowSinker:{name:'낮게 제구',type:'pitch',pitch:'싱커',cost:1,damage:4,block:2,text:'피해 4. 수비력 2. 이번 턴 수비 카드를 먼저 사용했다면 수비력 6.'},
- ghostSlider:magicCard('ghostSlider'),
- echoCurve:magicCard('echoCurve'),
- meteorFast:magicCard('meteorFast'),
- tideChange:magicCard('tideChange'),
- thunderSinker:magicCard('thunderSinker'),
- eclipseFork:magicCard('eclipseFork'),
- pickoff: {name:'1루 견제',type:'defense',cost:1,block:5,text:'수비력 5. 이번 턴 다음 구종 피해 +3.'}
+ fast:buildCard('fast'),
+ two:buildCard('two'),
+ repeat:buildCard('repeat'),
+ slider:buildCard('slider'),
+ change:buildCard('change'),
+ curve:buildCard('curve'),
+ sinker:buildCard('sinker'),
+ splitter:buildCard('splitter'),
+ guard:buildCard('guard'),
+ strong:buildCard('strong'),
+ organize:buildCard('organize'),
+ doubleplay:buildCard('doubleplay'),
+ dive:buildCard('dive'),
+ shake:buildCard('shake'),
+ power:buildCard('power'),
+ aggressive:buildCard('aggressive'),
+ tempo:buildCard('tempo'),
+ grip:buildCard('grip'),
+ training:buildCard('training'),
+ crisis:buildCard('crisis'),
+ breathe:buildCard('breathe'),
+ clutch:buildCard('clutch'),
+ knuckleCurve:buildCard('knuckleCurve'),
+ knuckle:buildCard('knuckle'),
+ extreme:buildCard('extreme'),
+ brawl:buildCard('brawl'),
+ rest:buildCard('rest'),
+ fork:buildCard('fork'),
+ inside:buildCard('inside'),
+ dropCurve:buildCard('dropCurve'),
+ bait:buildCard('bait'),
+ firstStrike:buildCard('firstStrike'),
+ strikeout:buildCard('strikeout'),
+ catcherBlock:buildCard('catcherBlock'),
+ moundVisit:buildCard('moundVisit'),
+ signSwap:buildCard('signSwap'),
+ lowSinker:buildCard('lowSinker'),
+ ghostSlider:buildCard('ghostSlider'),
+ echoCurve:buildCard('echoCurve'),
+ meteorFast:buildCard('meteorFast'),
+ tideChange:buildCard('tideChange'),
+ thunderSinker:buildCard('thunderSinker'),
+ eclipseFork:buildCard('eclipseFork'),
+ pickoff:buildCard('pickoff'),
 };
 const items = {
  weight:{name:'웨이트 볼',build:'강속구',text:'모든 패스트볼 피해 +2.'},
@@ -88,35 +133,49 @@ const batterTypes={
  reader:{label:'배합 간파형',moves:[action('높은 공 노리기',11),action('구종을 기다림',0,1,{follow:2}),action('익숙한 구종 타격',17,1,{followOnly:true}),action('맞춰 치기',5,2),action('번트',0,1,{block:7})]},
  captain:{label:'커트·장타형',moves:[action('날카로운 타구',10),action('끈질긴 커트',6,3),action('결정적인 한 방 준비',0,1,{follow:3}),action('풀 스윙',28,1,{followOnly:true}),action('강한 라인드라이브',14)]}
 };
-const opponentTemplates=[
- ['적극적인 신인',17.5,'attack'],['한 방을 노리는 장타자',22.5,'slugger'],['밀어치는 교타자',24,'contact'],
- ['끈질긴 커트 타자',26,'cutter'],['초구를 노리는 타자',27.5,'ambush'],['차분한 선구안 타자',30,'patient'],
- ['연타형 중심 타자',32,'series'],['장타를 노리는 부주장',35,'slugger'],['노련한 4번 타자',37.5,'captain']
-];
-const makeBatter=([name,hp,type,read=false,hitBonus=0])=>({name,hp,type,read,hitBonus,pattern:batterTypes[type].moves});
-const schools=[
- {name:'첫 번째 학교',batters:opponentTemplates.map(makeBatter)},
- {name:'두 번째 학교',batters:[
-  ['그라운드볼 전문 타자',19.5,'contact'],['긴 승부를 보는 2번',24.5,'cutter'],['눈썰미 좋은 분석가',26,'reader',true],
-  ['기습을 노리는 대타',28,'ambush'],['투구 폼을 읽는 타자',29.5,'reader',true],['존을 좁혀가는 선구안',32,'patient'],
-  ['좌우로 찌르는 중심 타자',34,'series'],['타이밍을 재는 부주장',37,'slugger'],['배합에 익숙한 4번',40.5,'captain']
- ].map(makeBatter)},
- {name:'결승 학교',batters:[
-  ['배트가 빠른 리드오프',21.5,'series'],['풀카운트 제조기',26.5,'cutter'],['초구 장타를 노리는 타자',28,'ambush'],
-  ['질긴 파울 타자',30,'cutter',false,1],['스윙을 고르는 타자',31.5,'patient'],['담장을 노리는 중심',34,'slugger'],
-  ['긴 승부 끝의 장타자',37,'captain'],['홈런과 커트를 섞는 부주장',40,'captain',false,1],['결승의 주장',43.5,'captain',false,1]
- ].map(makeBatter)}
-];
-// Shared school bonuses apply to every batter, special moves included.
+const roundSizes=[3,6,9];
 const schoolBonuses=[{hit:0,block:0},{hit:1,block:2},{hit:2,block:4}];
-const schoolBosses=[
- {name:'작전형 주장',title:'기습 번트',note:'첫 턴에 번트. 다음 턴 상대 수비력 6.',moves:()=>[action('기습 번트',0,1,{block:6,onlyFirst:true})]},
- {name:'사인을 읽는 주장',title:'사인 읽기',note:'첫 턴 다음 내 턴 행동력 -1. 같은 구종을 연속으로 던지면 피해 -3.',read:true,moves:()=>[action('사인 읽기',0,1,{drain:1,onlyFirst:true})]},
- {name:'결승의 해결사',title:'커트 후 장타',note:'첫 턴 5 피해 × 2 후, 다음 턴 26 피해가 확정됩니다.',moves:i=>[action('파울 압박',3,2,{follow:i+1,onlyFirst:true}),action('결승 풀스윙',24,1,{followOnly:true})]}
-];
-schools.forEach((school,i)=>{
- school.bonus=schoolBonuses[i];
- const batter=school.batters.at(-1),boss=schoolBosses[i];
- Object.assign(batter,{name:boss.name,boss,read:!!boss.read,hitBonus:0,pattern:[...batter.pattern,...boss.moves(batter.pattern.length)]});
-});
+batterTypes.bunt={label:'번트 수비형',moves:[action('번트',0,1,{block:6}),action('라인 타격',8),action('밀어치기',10),action('짧은 연타',4,2)]};
+batterTypes.alternator={label:'연타·장타 변칙형',moves:[action('짧은 연타',5,2),action('긴 커트 승부',4,3),action('한 방을 위한 준비',0,1,{follow:3}),action('변칙 장타',24,1,{followOnly:true}),action('빠른 스윙',8)]};
+const schoolPools=[
+ [
+  {id:'cut',name:'해솔고',style:'연타·커트',plan:'작은 피해를 여러 번 줍니다. 연타를 막을 수비를 준비하세요.',opponents:[
+   ['끈질긴 리드오프',17.5,'cutter'],['연타형 교타자',22.5,'series'],['커트의 달인',26,'cutter']
+  ],boss:{title:'끊임없는 파울',note:'첫 턴 3 피해를 세 번 줍니다.',moves:()=>[action('끊임없는 파울',3,3,{onlyFirst:true})]}},
+  {id:'early',name:'질풍고',style:'초구 승부',plan:'첫 턴부터 강하게 칩니다. 첫 손패에서 수비를 놓치지 마세요.',opponents:[
+   ['빠른 리드오프',17.5,'ambush'],['타이밍을 보는 교타자',22.5,'contact'],['초구의 승부사',26,'ambush']
+  ],boss:{title:'첫 공 강타',note:'첫 턴 18 피해. 다음 턴은 숨 고르기로 확정됩니다.',moves:i=>[action('첫 공 강타',18,1,{onlyFirst:true,follow:i+1}),action('숨 고르기',0,1,{followOnly:true})]}}
+ ],
+ [
+  {id:'wall',name:'철벽고',style:'번트·수비',plan:'번트로 다음 턴을 버팁니다. 상대 수비를 넘길 구종을 준비하세요.',counters:['ghostSlider','two','meteorFast','splitter','dropCurve'],opponents:[
+   ['작전형 리드오프',24,'bunt'],['밀어치는 교타자',26,'contact'],['라인을 보는 타자',28,'bunt'],
+   ['흐름을 끊는 커트 타자',30,'cutter'],['번트 전문 타자',33,'bunt'],['철벽의 주장',37,'bunt']
+  ],boss:{title:'철벽 번트',note:'첫 턴 수비를 준비합니다. 다음 턴 상대 수비력 10.',moves:()=>[action('철벽 번트',0,1,{block:8,onlyFirst:true})]}},
+  {id:'read',name:'혜안고',style:'배합 간파',plan:'반복 구종의 피해를 깎습니다. 여러 구종을 이어 던지세요.',counters:['echoCurve','slider','change','dropCurve','bait','strikeout'],opponents:[
+   ['구종을 훑는 리드오프',24,'reader',true],['공을 오래 보는 타자',26,'patient'],['투구 폼을 읽는 타자',28,'reader',true],
+   ['배트를 빠르게 내는 타자',30,'series'],['노림수를 좁히는 타자',33,'reader',true],['사인을 읽는 주장',37,'reader',true]
+  ],boss:{title:'사인 읽기',note:'첫 턴 다음 내 턴 행동력 -1. 같은 구종 연속 피해 -3.',moves:()=>[action('사인 읽기',0,1,{drain:1,onlyFirst:true})]}}
+ ],
+ [
+  {id:'power',name:'백호고',style:'준비 후 장타',plan:'준비 다음에 큰 스윙이 옵니다. 공격할 턴과 막을 턴을 나누세요.',opponents:[
+   ['긴 스윙의 리드오프',27,'slugger'],['코스를 엿보는 타자',28.5,'patient'],['담장을 노리는 타자',30,'slugger'],
+   ['초구 장타 대타',32,'ambush'],['큰 스윙의 중심 타자',34,'slugger'],['벽을 넘기는 클린업',36,'slugger'],
+   ['풀스윙 전문 타자',38,'slugger'],['홈런을 노리는 부주장',40,'slugger'],['백호의 거포',43.5,'slugger']
+  ],boss:{title:'백호 풀스윙',note:'첫 턴에 큰 스윙을 준비하고, 다음 턴 28 피해를 줍니다.',moves:i=>[action('백호 스윙 준비',0,1,{onlyFirst:true,follow:i+1}),action('백호 풀스윙',26,1,{followOnly:true})]}},
+  {id:'mix',name:'변화고',style:'연타·장타 변칙',plan:'연타와 큰 타격을 섞습니다. 타격 횟수와 예고를 같이 읽으세요.',opponents:[
+   ['변화무쌍 리드오프',27,'alternator'],['끈질긴 커트 타자',28.5,'cutter'],['타이밍이 다른 타자',30,'alternator'],
+   ['페이스를 비트는 타자',32,'alternator'],['선구안 좋은 타자',34,'patient'],['짧고 긴 스윙을 섞는 타자',36,'alternator'],
+   ['변칙형 중심 타자',38,'alternator'],['장타를 섞는 부주장',40,'alternator'],['변화고의 해결사',43.5,'alternator']
+  ],boss:{title:'커트 후 장타',note:'첫 턴 5 피해 두 번, 다음 턴 26 피해가 확정됩니다.',moves:i=>[action('파울 압박',3,2,{onlyFirst:true,follow:i+1}),action('결승 풀스윙',24,1,{followOnly:true})]}}
+ ]
+].map((pair,round)=>pair.map(profile=>{
+ const batters=profile.opponents.map(([name,hp,type,read=false])=>({name,hp,type,read,hitBonus:0,pattern:batterTypes[type].moves}));
+ const face=batters.at(-1);
+ Object.assign(face,{boss:profile.boss,pattern:[...face.pattern,...profile.boss.moves(face.pattern.length)]});
+ return {...profile,round,bonus:schoolBonuses[round],batters}
+}));
+function seededRoute(seed){
+ let n=seed>>>0;n^=n>>>16;n=Math.imul(n,0x7feb352d);n^=n>>>15;n=Math.imul(n,0x846ca68b);n^=n>>>16;
+ return [n&1,(n>>>1)&1,(n>>>2)&1];
+}
 const starterDeck=['fast','fast','fast','fast','guard','guard','guard','guard','slider','shake'];

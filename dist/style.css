@@ -50,3 +50,39 @@ canvas{object-fit:fill}@media(min-width:901px) and (max-height:919px){header{hei
 .card.magic .art.illustrated img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;image-rendering:pixelated}
 .stop-choices .card.magic .art.illustrated{display:none}
 @media(max-width:520px){#hand .card.magic .art.illustrated{height:auto;min-height:95px;margin:6px 0}}
+/* All printed cards now share the art frame; the original type colors remain. */
+.card .art.illustrated{display:block;width:100%;height:auto;aspect-ratio:10/9;padding:0;overflow:hidden;border:1px solid #536466;background:#0c222d;margin:9px 0}
+.card .art.illustrated img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;image-rendering:pixelated}
+.stop-choices .card .art.illustrated{display:none}
+@media(max-width:520px){#hand .card .art.illustrated{height:auto;min-height:95px;margin:6px 0}}
+
+/* Postseason broadcast board: the actual three possible opponents in this run. */
+.postseason{padding:4px 0}
+.bracket-kicker{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.postseason h2{font-size:clamp(25px,5vw,37px);letter-spacing:-.04em;margin:7px 0}
+.route-seed{color:#bad0c3;font-size:11px;font-variant-numeric:tabular-nums}
+.postseason-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;list-style:none;margin:18px 0;padding:0}
+.bracket-slot{position:relative;background:#19303a;border:1px solid #648073;padding:14px 12px;min-width:0}
+.bracket-slot.current{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime)}
+.bracket-slot:not(:last-child)::after{content:'→';position:absolute;top:42%;left:calc(100% + 4px);width:16px;text-align:center;color:var(--lime);font-weight:900}
+.slot-head{display:flex;justify-content:space-between;align-items:center;color:#d9eeae;gap:5px;font-weight:800;font-size:11px}
+.round-tag{padding:2px 5px;background:#304942;color:#d5e2ce;white-space:nowrap;font-size:10px}
+.slot-main{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:7px}
+.school-mark{display:grid;place-items:center;width:35px;height:43px;color:#f2edda;background:#427067;border:1px solid #8faa8e;font-weight:900;font-size:17px}
+.bracket-slot:nth-child(2) .school-mark{background:#4a617e}.bracket-slot:nth-child(3) .school-mark{background:#774251}
+.slot-main h3{margin:0;font-size:17px;line-height:1.3}
+.slot-main strong,.slot-boss{display:block;color:#cfddd1;font-size:11px}
+.round-count{min-width:27px;text-align:center;display:flex;flex-direction:column;color:var(--lime);font-size:23px;font-weight:900;line-height:1}
+.round-count small{font-size:9px;margin-top:4px;letter-spacing:1px}
+.bracket-slot p{font-size:12px;line-height:1.55;margin:10px 0 8px;word-break:keep-all}
+.slot-boss{border-top:1px solid #446063;padding-top:8px}
+.next-school{background:#223d40;border-left:3px solid var(--lime);padding:10px 12px;margin:12px 0;color:#eff4de;font-size:13px}
+.next-school span{display:block;color:#c9ddcf;margin-top:3px}.reward-recommend{display:block;color:#183e35;margin:7px 0 0;font-size:11px;font-weight:900}
+#bracket{white-space:nowrap}
+@media(max-width:690px){
+ .postseason-grid{grid-template-columns:1fr;gap:16px;margin:12px 0}
+ .bracket-slot:not(:last-child)::after{content:'↓';position:absolute;top:auto;left:calc(50% - 8px);bottom:-17px}
+ .bracket-slot{padding:8px 10px}.slot-main{margin-top:6px}.school-mark{width:28px;height:31px}
+ .bracket-slot p{margin:5px 0}.slot-boss{padding-top:4px}
+ .postseason h2{margin:4px 0}.postseason>p{font-size:12px;margin:5px 0}
+}

@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs');
-vm.runInNewContext(fs.readFileSync(process.env.MAGIC_TUNING||'dist/magic-tuning.js','utf8')+fs.readFileSync('dist/content.js','utf8')+fs.readFileSync('dist/engine.js','utf8')+`
+vm.runInNewContext(fs.readFileSync(process.env.CARD_TUNING||'dist/card-tuning.js','utf8')+fs.readFileSync('dist/content.js','utf8')+fs.readFileSync('dist/engine.js','utf8')+`
 const preferred={
  base:[],
  fast:['meteorFast','firstStrike','repeat','two','power','inside','aggressive','rest','guard'],
@@ -10,13 +10,13 @@ const itemPrefs={base:['jacket','band','towel'],fast:['rosin','weight','gun','ja
 function ranked(opts,priority){return priority.find(id=>opts.includes(id))}
 function playRun(seed,style,startingItem){
  const g=new Game(seed),s=g.s, wins=[],turns=[0,0,0],loss=[0,0,0],skips=[0,0,0],clears=[];
- if(startingItem)s.choices=[startingItem];const start=ranked(s.choices,itemPrefs[style])||s.choices[0];g.startItem(start);
+ if(startingItem)s.choices=[startingItem];const start=ranked(s.choices,itemPrefs[style])||s.choices[0];g.begin();g.startItem(start);
  for(let moves=0;moves<2500;moves++){
   if(s.phase==='over'||s.phase==='won'){
    if(s.phase==='won'){wins.push([s.school,s.batter]);turns[s.school]++;clears.push(s.hp)}
-   return {seed,style,start,status:s.phase,defeated:wins.length,hp:s.hp,school:s.school+1,batter:s.batter+1,first:{turns:turns[0],damage:loss[0],skips:skips[0],endHp:clears[0]??null}};
+   return {seed,route:g.route.map(s=>s.id),style,start,status:s.phase,defeated:wins.length,hp:s.hp,school:s.school+1,batter:s.batter+1,first:{turns:turns[0],damage:loss[0],skips:skips[0],endHp:clears[0]??null}};
   }
-  if(s.phase==='reward'){wins.push([s.school,s.batter]);turns[s.school]++;if(s.batter===8)clears.push(s.hp);
+  if(s.phase==='reward'){wins.push([s.school,s.batter]);turns[s.school]++;if(g.isLastBatter)clears.push(s.hp);
    const id=s.deck.length<19&&ranked(s.choices,preferred[style]);if(!id)skips[s.school]++;g.reward(id);continue;}
   if(s.phase==='itemReward'){g.itemReward(ranked(s.choices,itemPrefs[style])||s.choices[0]);continue;}
   if(s.phase==='dugout'||s.phase==='brush'){if(s.phase==='dugout'&&s.maxHp-s.hp>=6)g.restStop('heal');else if(style!=='base'&&s.deck.filter(id=>id==='guard').length>2&&g.removable().includes('guard'))g.restStop('remove','guard');else g.restStop('skip');continue;}
@@ -39,7 +39,7 @@ function playRun(seed,style,startingItem){
  }
  throw Error('too many steps: '+seed+' '+style);
 }
-const seeds=[63,124,256,427,624,999];
+const seeds=[...new Map(Array.from({length:100},(_,seed)=>[seededRoute(seed).join(''),seed])).values()];
 const builds=Object.keys(preferred).map(style=>({style,runs:seeds.map(seed=>playRun(seed,style))}));
 const forced=['jacket','rosin'].map(item=>({item,runs:seeds.map(seed=>playRun(seed,'fast',item))}));
 console.log(JSON.stringify({builds,forced},null,2));

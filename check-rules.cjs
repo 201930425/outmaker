@@ -2,8 +2,8 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const fixedOldPatterns=[
  [[8],[12]],[[0],[24]],[[7],[0],[14]],[[4,3],[8]],[[16],[0],[9]],[[0],[18],[5,2]],[[5,3],[0],[20]],[[12],[0],[26]],[[10],[6,3],[0],[28]]
 ];
-const context=vm.createContext({console,assert,fixedOldPatterns});vm.runInContext(fs.readFileSync(process.env.MAGIC_TUNING||'dist/magic-tuning.js','utf8')+fs.readFileSync('dist/content.js','utf8')+fs.readFileSync('dist/engine.js','utf8')+fs.readFileSync('dist/save.js','utf8')+`
-let g;function setup(ids=[],itemIds=[]){g=new Game();g.s.phase='play';g.s.choices=[];g.s.enemy=10000;g.s.hand=ids.map(id=>g.instance(id));g.s.draw=[];g.s.discard=[];g.s.energy=30;g.intent=()=>{const row=fixedOldPatterns[g.s.batter], [raw,count=1]=row[(g.s.turn-1)%row.length],hit=raw?raw+g.s.enemyBonus:0;return {name:'fixture',hit,firstHit:Math.max(0,hit-g.s.foeWeak),count}};for(const id of itemIds)g.acquire(id);return g}
+const context=vm.createContext({console,assert,fixedOldPatterns});vm.runInContext(fs.readFileSync(process.env.CARD_TUNING||'dist/card-tuning.js','utf8')+fs.readFileSync('dist/content.js','utf8')+fs.readFileSync('dist/engine.js','utf8')+fs.readFileSync('dist/save.js','utf8')+`
+let g;function setup(ids=[],itemIds=[]){g=new Game(0);Object.defineProperty(g,'sEnemy',{get:()=>g.school.batters[g.s.batter]||g.school.batters[0]});g.s.phase='play';g.s.choices=[];g.s.enemy=10000;g.s.hand=ids.map(id=>g.instance(id));g.s.draw=[];g.s.discard=[];g.s.energy=30;g.intent=()=>{const row=fixedOldPatterns[g.s.batter], [raw,count=1]=row[(g.s.turn-1)%row.length],hit=raw?raw+g.s.enemyBonus:0;return {name:'fixture',hit,firstHit:Math.max(0,hit-g.s.foeWeak),count}};for(const id of itemIds)g.acquire(id);return g}
 function use(id){const c=g.s.hand.find(c=>c.id===id);assert.ok(c,'missing '+id);assert.ok(g.play(c.uid),'unplayable '+id)}
 function damage(id){const before=g.s.enemy;use(id);return before-g.s.enemy}
 assert.equal(Object.keys(cards).length,44);assert.equal(Object.keys(items).length,18);assert.equal(new Game().s.deck.length,10);
@@ -33,13 +33,40 @@ setup([],['band']);assert.equal(g.s.maxHp,70);assert.equal(g.s.hp,70);assert.equ
 setup(['fast'],['jacket']);g.s.hp=59;g.s.enemy=6;use('fast');assert.equal(g.s.hp,60);assert.equal(g.s.phase,'reward');
 setup([],['captain']);g.s.hp=20;g.s.batter=8;g.s.turn=2;g.endTurn();assert.equal(g.s.hp,12);assert.ok(g.s.captainUsed); // 6 damage -> trigger, block 10 of remaining 12
 setup([],['captain']);g.s.hp=5;g.endTurn();assert.equal(g.s.phase,'over');assert.equal(g.s.captainUsed,false);
-setup();g.s.hp=30;for(let school=0;school<3;school++){for(let batter=0;batter<9;batter++){assert.equal(g.s.school,school);assert.equal(g.s.batter,batter);g.s.enemy=0;g.win();if(school===2&&batter===8){assert.equal(g.s.phase,'won');break}assert.equal(g.s.choices.length,3);const before=g.s.deck.length;const pick=g.s.choices[0];g.reward(pick);assert.equal(g.s.deck.length,before+1);if([2,5].includes(batter)){assert.equal(g.s.phase,'dugout');assert.ok(g.restStop('skip'))}if(batter===8){assert.equal(g.s.phase,'itemReward');assert.equal(g.s.choices.length,3);g.itemReward(g.s.choices[0]);}}}assert.equal(g.s.items.length,2);
+const allRoutes=new Set();let checkedRuns=0;
+for(let seed=0;seed<64;seed++){
+ const run=new Game(seed),ids=run.route.map(s=>s.id);
+ assert.deepEqual(ids,new Game(seed).route.map(s=>s.id));allRoutes.add(ids.join('/'));
+ assert.deepEqual(run.route.map(s=>s.batters.length),[3,6,9]);
+ assert.equal(run.s.phase,'bracket');assert.equal(run.startItem(run.s.choices[0]),false);
+ assert.ok(run.begin());const item=run.s.choices[0];
+ assert.ok(run.backToBracket());assert.deepEqual(run.route.map(s=>s.id),ids);assert.ok(run.begin());assert.ok(run.startItem(item));
+ let dugouts=0,defeated=0;
+ for(let school=0;school<3;school++){const limit=roundSizes[school];
+  for(let batter=0;batter<limit;batter++){
+   assert.equal(run.s.school,school);assert.equal(run.s.batter,batter);assert.equal(run.isLastBatter,batter===limit-1);run.s.enemy=0;run.win();defeated++;
+   if(school===2&&batter===limit-1){assert.equal(run.s.phase,'won');break}
+   assert.equal(run.s.choices.length,3);
+   if(school===0&&batter===limit-1){assert.ok(run.nextSchool.counters.includes(run.s.recommendedCard));assert.ok(run.s.choices.includes(run.s.recommendedCard));}
+   else assert.equal(run.s.recommendedCard,null);
+   const before=run.s.deck.length,pick=run.s.choices[0];run.reward(pick);assert.equal(run.s.deck.length,before+1);
+   if(batter===limit-1){
+    if(run.s.phase==='brush')assert.ok(run.restStop('skip'));assert.equal(run.s.phase,'itemReward');assert.equal(run.s.choices.length,3);assert.ok(run.itemReward(run.s.choices[0]));
+   }else if([2,5].includes(batter)){
+    assert.equal(run.s.phase,'dugout');dugouts++;assert.ok(run.restStop('skip'));
+   }else assert.equal(run.s.phase,'play');
+  }
+ }
+ assert.equal(defeated,18);assert.equal(dugouts,3);assert.deepEqual(run.route.map(s=>s.id),ids);checkedRuns++;
+}
+assert.equal(checkedRuns,64);assert.equal(allRoutes.size,8);
+
 setup();assert.ok(g.testCard('two'));assert.equal(g.s.deck.length,11);assert.ok(g.s.testing);assert.ok(g.testItem('weight'));assert.equal(g.testItem('weight'),false);g.s.phase='reward';assert.equal(g.testCard('fast'),false);
 // Each catalogue card can resolve and move to exactly one pile without being lost.
 for(const id of Object.keys(cards)){setup([id,'fast','guard']);if(id==='strikeout')g.s.usedPitches=['패스트볼','커브'];if(id==='moundVisit')g.s.batter=1;use(id);if(g.s.phase==='discount')g.choose(g.s.hand.find(x=>cards[x.id].pitch).uid);if(g.s.phase==='upgrade')g.choose(g.s.hand.find(x=>cards[x.id].pitch).uid);if(g.s.phase==='discard')g.choose(g.s.hand[0].uid);assert.equal(g.s.phase,'play',id);assert.ok([...g.s.discard,...g.s.exile].some(c=>c.id===id),id)}
 // Starting item cannot be skipped, spoofed, or claimed twice.
-for(let i=0;i<30;i++){const run=new Game();assert.equal(run.s.phase,'startItem');assert.equal(run.s.choices.length,2);assert.equal(new Set(run.s.choices).size,2);assert.equal(run.endTurn(),false);assert.equal(run.play(run.s.hand[0].uid),false);assert.equal(run.startItem('invalid'),false);const id=run.s.choices[0];assert.ok(run.startItem(id));assert.deepEqual(run.s.items,[id]);assert.equal(run.s.phase,'play');assert.equal(run.s.turn,1);assert.equal(run.s.testing,false);assert.equal(run.startItem(id),false);}
-const startBand=new Game();startBand.s.choices=['band','weight'];startBand.startItem('band');assert.equal(startBand.s.maxHp,70);assert.equal(startBand.s.hp,70);
+for(let i=0;i<30;i++){const run=new Game();assert.equal(run.s.phase,'bracket');assert.ok(run.begin());assert.equal(run.s.phase,'startItem');assert.equal(run.s.choices.length,2);assert.equal(new Set(run.s.choices).size,2);assert.equal(run.endTurn(),false);assert.equal(run.play(run.s.hand[0].uid),false);assert.equal(run.startItem('invalid'),false);const id=run.s.choices[0];assert.ok(run.startItem(id));assert.deepEqual(run.s.items,[id]);assert.equal(run.s.phase,'play');assert.equal(run.s.turn,1);assert.equal(run.s.testing,false);assert.equal(run.startItem(id),false);}
+const startBand=new Game();startBand.begin();startBand.s.choices=['band','weight'];startBand.startItem('band');assert.equal(startBand.s.maxHp,70);assert.equal(startBand.s.hp,70);
 setup(['crisis']);use('crisis');g.endTurn();assert.equal(g.s.hp,55);assert.equal(g.s.energy,4);
 setup(['extreme']);use('extreme');assert.equal(g.s.shield,30);g.endTurn();g.s.hand=['guard','pickoff','crisis'].map(id=>g.instance(id));assert.equal(g.canPlay(g.s.hand[0].uid),false);assert.equal(g.canPlay(g.s.hand[1].uid),false);assert.equal(g.canPlay(g.s.hand[2].uid),true);g.endTurn();g.s.hand=[g.instance('guard')];assert.equal(g.canPlay(g.s.hand[0].uid),true);
 setup(['fast','repeat','brawl']);use('fast');use('repeat');assert.equal(g.s.pitchCount,2);assert.equal(damage('brawl'),10);g.endTurn();assert.equal(g.s.pitchCount,0);
@@ -61,38 +88,39 @@ setup(['signSwap','two','two']);use('signSwap');assert.equal(g.s.phase,'discount
 setup(['lowSinker','guard','lowSinker']);use('lowSinker');assert.equal(g.s.shield,2);use('guard');use('lowSinker');assert.equal(g.s.shield,13);
 setup(['guard','guard'],['mitt','spikes','gold']);use('guard');assert.equal(g.s.shield,9);g.s.draw=Array.from({length:12},()=>g.instance('guard'));g.endTurn();assert.equal(g.s.hand.length,6);assert.ok(g.s.mittUsed);g.s.shield=50;g.endTurn();assert.equal(g.s.hand.length,5);assert.equal(g.blockPreview('guard'),7);
 setup(['fast','curve','fast','curve'],['tape']);use('fast');use('curve');assert.equal(g.s.shield,3);use('fast');use('curve');assert.equal(g.s.shield,3);
-setup(['fast'],['towel']);g.s.batter=2;g.s.enemy=4;g.s.hp=50;use('fast');assert.equal(g.s.hp,54);g.reward();assert.equal(g.s.phase,'dugout');assert.ok(g.restStop('heal'));assert.equal(g.s.hp,60);
-setup([],['brush']);g.s.batter=8;g.s.hp=40;g.s.enemy=0;g.win();g.reward();assert.equal(g.s.phase,'brush');assert.ok(!g.restStop('heal'));assert.ok(g.restStop('remove','fast'));assert.equal(g.s.deck.length,9);assert.equal(g.s.phase,'itemReward');assert.equal(g.s.hp,55);
+setup(['fast'],['towel']);g.s.school=1;g.s.batter=2;g.s.enemy=4;g.s.hp=50;use('fast');assert.equal(g.s.hp,54);g.reward();assert.equal(g.s.phase,'dugout');assert.ok(g.restStop('heal'));assert.equal(g.s.hp,60);
+setup([],['brush']);g.s.batter=2;g.s.hp=40;g.s.enemy=0;g.win();g.reward();assert.equal(g.s.phase,'brush');assert.ok(!g.restStop('heal'));assert.ok(g.restStop('remove','fast'));assert.equal(g.s.deck.length,9);assert.equal(g.s.phase,'itemReward');assert.equal(g.s.hp,55);
 setup();g.s.phase='dugout';g.s.deck=g.s.deck.slice(0,8);assert.ok(!g.restStop('remove','fast'));assert.ok(g.restStop('skip'));
-setup(['fast','fast','slider']);g.s.school=1;g.s.batter=2;assert.equal(damage('fast'),6);assert.equal(damage('fast'),3);assert.equal(damage('slider'),10);
-function trace(seed,type){const x=new Game(seed);x.s.school=schools.findIndex(s=>s.batters.some(b=>b.type===type));x.s.batter=schools[x.s.school].batters.findIndex(b=>b.type===type);x.battle();const moves=[];for(let i=0;i<30;i++){const current=x.s.action,upcoming=x.s.nextAction,rng=x.s.rng;assert.equal(x.nextIntent().name,x.sEnemy.pattern[upcoming].name);assert.equal(x.intent().name,x.intent().name);assert.equal(x.s.rng,rng);assert.notEqual(current,upcoming);const next=x.sEnemy.pattern[upcoming];assert.ok(!next.onlyFirst);if(x.sEnemy.pattern[current].follow!==undefined)assert.equal(upcoming,x.sEnemy.pattern[current].follow);if(next.followOnly)assert.equal(x.sEnemy.pattern[current].follow,upcoming);moves.push(current);x.nextTurn();assert.equal(x.s.action,upcoming)}return moves}
-for(const type of ['attack','slugger','contact','cutter','ambush','patient','series','reader','captain']){assert.deepEqual(trace(63,type),trace(63,type));assert.notDeepEqual(trace(63,type),trace(124,type))}
-const original=new Game(256);original.startItem(original.s.choices[0]);let stored;const memory={getItem:()=>stored,setItem:(_,v)=>stored=v,removeItem:()=>stored=null};assert.ok(saveRun(original,memory));const again=loadRun(memory);assert.deepEqual(again.s,original.s);assert.equal(again.intent().name,original.intent().name);assert.equal(again.nextIntent().name,original.nextIntent().name);assert.equal(again.random(),original.random());clearRun(memory);assert.equal(loadRun(memory),null);
+setup(['fast','fast','slider']);g.s.school=1;g.s.route[1]=1;g.s.batter=2;assert.equal(damage('fast'),6);assert.equal(damage('fast'),3);assert.equal(damage('slider'),10);
+function trace(seed,type){const x=new Game(seed);Object.defineProperty(x,'sEnemy',{get:()=>({name:'fixture',hp:20,hitBonus:0,pattern:batterTypes[type].moves})});x.battle();const moves=[];for(let i=0;i<30;i++){const current=x.s.action,upcoming=x.s.nextAction,rng=x.s.rng;assert.equal(x.nextIntent().name,x.sEnemy.pattern[upcoming].name);assert.equal(x.intent().name,x.intent().name);assert.equal(x.s.rng,rng);assert.notEqual(current,upcoming);const next=x.sEnemy.pattern[upcoming];assert.ok(!next.onlyFirst);if(x.sEnemy.pattern[current].follow!==undefined)assert.equal(upcoming,x.sEnemy.pattern[current].follow);if(next.followOnly)assert.equal(x.sEnemy.pattern[current].follow,upcoming);moves.push(current);x.nextTurn();assert.equal(x.s.action,upcoming)}return moves}
+for(const type of ['attack','slugger','contact','cutter','ambush','patient','series','reader','captain','bunt','alternator']){assert.deepEqual(trace(63,type),trace(63,type));assert.notDeepEqual(trace(63,type),trace(124,type))}
+const original=new Game(256);original.begin();original.startItem(original.s.choices[0]);let stored;const memory={getItem:()=>stored,setItem:(_,v)=>stored=v,removeItem:()=>stored=null};assert.ok(saveRun(original,memory));const again=loadRun(memory);assert.deepEqual(again.s,original.s);assert.equal(again.intent().name,original.intent().name);assert.equal(again.nextIntent().name,original.nextIntent().name);assert.equal(again.random(),original.random());clearRun(memory);assert.equal(loadRun(memory),null);
 // Bunt consumes the batter's action and blocks damage only on the next player turn.
-const bunt=new Game(63);bunt.startItem(bunt.s.choices[0]);bunt.s.batter=2;bunt.battle();bunt.s.action=bunt.sEnemy.pattern.findIndex(a=>a.block);bunt.s.nextAction=0;
-const hpBefore=bunt.s.hp;assert.equal(bunt.s.enemyShield,0);assert.equal(bunt.intent().block,5);assert.equal(bunt.incoming().damage,0);
-bunt.s.items=['textbook','mitt'];bunt.s.doubleReady=true;assert.ok(bunt.endTurn());assert.equal(bunt.s.hp,hpBefore);assert.equal(bunt.s.enemyShield,5);assert.equal(bunt.s.shield,0);assert.equal(bunt.s.hand.length,5);assert.ok(bunt.s.turnDouble);
-assert.ok(saveRun(bunt,memory));assert.equal(loadRun(memory).s.enemyShield,5);const legacy=JSON.parse(stored);delete legacy.state.enemyShield;stored=JSON.stringify(legacy);assert.equal(loadRun(memory).s.enemyShield,0);
+const bunt=new Game(63);bunt.begin();bunt.startItem(bunt.s.choices[0]);bunt.s.school=1;bunt.s.route[1]=0;bunt.s.batter=0;bunt.battle();bunt.s.action=bunt.sEnemy.pattern.findIndex(a=>a.block);bunt.s.nextAction=0;
+const hpBefore=bunt.s.hp;assert.equal(bunt.s.enemyShield,0);assert.equal(bunt.intent().block,8);assert.equal(bunt.incoming().damage,0);
+bunt.s.items=['textbook','mitt'];bunt.s.doubleReady=true;assert.ok(bunt.endTurn());assert.equal(bunt.s.hp,hpBefore);assert.equal(bunt.s.enemyShield,8);assert.equal(bunt.s.shield,0);assert.equal(bunt.s.hand.length,5);assert.ok(bunt.s.turnDouble);
+assert.ok(saveRun(bunt,memory));assert.equal(loadRun(memory).s.enemyShield,8);const legacy=JSON.parse(stored);delete legacy.state.enemyShield;stored=JSON.stringify(legacy);assert.equal(loadRun(memory).s.enemyShield,0);
 setup(['fast','fast']);g.s.enemyShield=7;assert.equal(g.damagePreview('fast'),'0');assert.equal(damage('fast'),0);assert.equal(g.s.enemyShield,1);assert.equal(g.damagePreview('fast'),'5');assert.equal(damage('fast'),5);assert.equal(g.s.enemyShield,0);
 setup(['fast','repeat']);g.s.last='패스트볼';g.s.enemyShield=7;assert.equal(g.damagePreview('repeat'),'3');assert.equal(damage('repeat'),3);assert.equal(g.s.enemyShield,0);
 setup(['brawl','strikeout']);g.s.pitchCount=2;g.s.usedPitches=['패스트볼','커브'];g.s.enemyShield=12;assert.equal(damage('brawl'),0);assert.equal(g.s.enemyShield,2);assert.equal(damage('strikeout'),7);
 setup(['fork']);g.s.hp=40;g.s.enemyShield=5;use('fork');assert.equal(g.s.hp,41);assert.equal(g.s.enemyShield,0);
 setup([]);g.s.enemyShield=5;g.endTurn();assert.equal(g.s.enemyShield,0);g.s.enemyShield=5;g.battle();assert.equal(g.s.enemyShield,0);
 for(const [type,amount] of [['contact',5],['patient',6],['reader',7]]){const a=batterTypes[type].moves.find(a=>a.name==='번트');assert.equal(a.hit,0);assert.equal(a.block,amount);}
-// Compare the same base move, without unrelated per-batter modifiers, in each school.
-for(let school=0;school<3;school++){
- const run=new Game(63);run.s.school=school;
- run.s.batter=schools[school].batters.findIndex(b=>b.type==='cutter'&&!b.hitBonus);
- assert.equal(run.describeAction(0).hit,4+school);assert.equal(run.describeAction(0).count,3);
- run.s.batter=schools[school].batters.findIndex(b=>b.type==='patient'&&!b.hitBonus);
- const normalBunt=run.sEnemy.pattern.findIndex(a=>a.name==='번트');assert.equal(run.describeAction(normalBunt).block,6+school*2);
- run.s.batter=8;run.battle();const a=run.intent();
+// Stage scaling applies by round, not profile, and every boss opens with its own plan.
+for(let stage=0;stage<3;stage++)for(let choice=0;choice<2;choice++){
+ const run=new Game(63);run.s.school=stage;run.s.route[stage]=choice;
+ const testBatter={name:'fixture',hp:20,hitBonus:0,pattern:[action('연타',4,3),action('번트',0,1,{block:6})]};
+ Object.defineProperty(run,'sEnemy',{configurable:true,get:()=>testBatter});
+ assert.equal(run.describeAction(0).hit,4+stage);assert.equal(run.describeAction(1).block,6+2*stage);
+ delete run.sEnemy;run.s.batter=roundSizes[stage]-1;run.battle();const a=run.intent(),hp=run.s.hp;
  assert.ok(run.sEnemy.boss);assert.equal(a.onlyFirst,true);
- const stamina=run.s.hp;
- if(school===0){assert.equal(a.block,6);run.endTurn();assert.equal(run.s.hp,stamina);assert.equal(run.s.enemyShield,6);}
- if(school===1){assert.equal(a.drain,1);run.s.last='패스트볼';assert.equal(run.damage('fast'),3);run.endTurn();assert.equal(run.s.hp,stamina);assert.equal(run.s.energy,2);run.endTurn();assert.equal(run.s.energy,3);}
- if(school===2){assert.equal(a.hit,5);assert.equal(a.count,2);assert.equal(run.nextIntent().hit,26);run.endTurn();assert.equal(run.s.hp,stamina-10);assert.equal(run.intent().name,'결승 풀스윙');}
- }
+ if(stage===0&&choice===0){assert.equal(a.hit,3);assert.equal(a.count,3);run.endTurn();assert.equal(run.s.hp,hp-9);}
+ if(stage===0&&choice===1){assert.equal(a.hit,18);assert.equal(run.nextIntent().name,'숨 고르기');}
+ if(stage===1&&choice===0){assert.equal(a.block,10);run.endTurn();assert.equal(run.s.enemyShield,10);}
+ if(stage===1&&choice===1){assert.equal(a.drain,1);run.endTurn();assert.equal(run.s.energy,2);}
+ if(stage===2&&choice===0){assert.equal(a.hit,0);assert.equal(run.nextIntent().hit,28);run.endTurn();assert.equal(run.intent().hit,28);}
+ if(stage===2&&choice===1){assert.equal(a.hit,5);assert.equal(a.count,2);assert.equal(run.nextIntent().hit,26);}
+}
 // Six scenario-oriented magic pitches, their timing and ordinary reward eligibility.
 setup(['fast','ghostSlider']);g.s.enemyShield=5;assert.equal(g.damagePreview('ghostSlider'),'0');g.s.last='패스트볼';assert.equal(g.damagePreview('ghostSlider'),'4');assert.equal(damage('ghostSlider'),4);assert.equal(g.s.enemyShield,5);assert.equal(damage('fast'),1);
 setup(['echoCurve','echoCurve','fast']);assert.equal(damage('echoCurve'),5);use('echoCurve');assert.ok(g.s.echoNext);assert.equal(damage('fast'),6);
@@ -106,11 +134,11 @@ setup(['eclipseFork']);g.s.hp=18;g.s.enemyShield=6;assert.equal(damage('eclipseF
 setup(['eclipseFork']);g.s.hp=19;use('eclipseFork');assert.equal(g.s.hp,19);
 setup(['eclipseFork']);g.s.hp=10;g.s.enemy=2;use('eclipseFork');assert.equal(g.s.hp,12);
 const offered=new Set();let regular=0;
- for(let seed=0;seed<500;seed++){const test=new Game(seed);test.startItem(test.s.choices[0]);test.s.enemy=0;test.win();
+ for(let seed=0;seed<500;seed++){const test=new Game(seed);test.begin();test.startItem(test.s.choices[0]);test.s.enemy=0;test.win();
  assert.equal(test.s.phase,'reward');assert.equal(test.s.choices.length,3);
  const magic=test.s.choices.find(id=>cards[id].magic);for(const id of test.s.choices)if(cards[id].magic)offered.add(id);
  if(magic){regular++;assert.ok(test.reward(magic));assert.ok(test.s.deck.includes(magic));assert.equal(test.s.school,0);assert.equal(test.s.batter,1);}
  }
  assert.equal(offered.size,6);assert.ok(regular>100&&regular<500);
- console.log('PASS: 44 cards, 18 items, legacy combat, six magic effects and all six in first-batter normal rewards');
+ console.log('PASS: 44 cards, 18 items, legacy combat, six magic effects all six in regular rewards, all 8 routes, 18 batters, 3 dugouts, scaled actions and six bosses');
 `,context);
