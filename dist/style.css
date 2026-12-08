@@ -7,3 +7,18 @@ canvas{object-fit:fill}@media(min-width:901px) and (max-height:919px){header{hei
 /* Card descriptions must stay readable inside dark reward/catalogue dialogs. */
 .card p, dialog .card p { color: #000000; }
 .item-choice strong { display:block; margin-top:16px; color:var(--lime); }
+/* Review build: show the cost of ending a turn before the player commits. */
+.forecast{margin-top:8px;font-size:12px;font-weight:700;line-height:1.45;color:#d7f879;word-break:keep-all}
+.forecast[data-tone="risk"]{color:#ffc79a}.forecast[data-tone="out"]{color:#ff9b8c}
+.desk footer{flex-wrap:wrap;gap:6px 18px}#saveStatus{color:#a6baa7}
+@media(max-width:520px){
+ .arena{height:338px}.topline{left:12px;right:12px;top:13px}.topline .badge{letter-spacing:1px}
+ .panel{top:63px;width:calc((100% - 34px)/2);padding:10px}.player{left:12px}.enemy{right:12px}
+ .panel h2{margin:8px 0 12px;font-size:16px}.panel h2 span{float:none;margin-left:3px}
+ .intent{margin-top:10px;padding-top:8px}.fieldCaption{left:12px;bottom:14px}
+ .handarea{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;padding-top:12px}
+ #hand{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #hand .card{min-width:0;min-height:204px;padding:10px}#hand .card .art{margin:8px 0;height:35px}
+ .handarea .pile{width:auto;flex-direction:row;justify-content:center;gap:8px;font-size:19px}
+ .status{gap:9px}.energy strong{width:39px;height:39px;font-size:24px}#end{padding:9px 12px}
+}

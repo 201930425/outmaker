@@ -1,0 +1,40 @@
+// A single browser-local run. Never treat stored display strings as HTML.
+const runKey='outmaker.review.run.v1';
+const saveLists=['hand','draw','discard','exile'];
+const phases=new Set(['play','discard','upgrade','reward','itemReward','over','won']);
+const pitchNames=new Set(Object.values(cards).map(card=>card.pitch).filter(Boolean));
+function loadRun(storage){
+ try{
+  storage??=localStorage;
+  const raw=JSON.parse(storage.getItem(runKey));
+  if(raw?.version!==1||!Number.isSafeInteger(raw.serial)||raw.serial<1)return null;
+  const s=raw.state, n=x=>Number.isFinite(x)&&x>=0;
+  if(!s||!phases.has(s.phase)||!Number.isInteger(s.school)||!Number.isInteger(s.batter)||!schools[s.school]?.batters[s.batter]||
+   !Number.isSafeInteger(s.turn)||s.turn<1||![s.hp,s.maxHp,s.enemy,s.energy,s.shield,s.power,s.fastCount,s.defenseCount,s.pitchCount,s.nextPitchBonus,s.enemyBonus,s.crisis].every(n)||
+   s.hp>s.maxHp||s.maxHp<=0||typeof s.testing!=='boolean'||typeof s.message!=='string'||
+   (s.last!==null&&!pitchNames.has(s.last))||!Array.isArray(s.usedPitches)||!s.usedPitches.every(p=>pitchNames.has(p))||
+   !s.buffs||typeof s.buffs!=='object'||Array.isArray(s.buffs)||!Object.entries(s.buffs).every(([p,v])=>pitchNames.has(p)&&n(v)))return null;
+  const valid=(ids,catalogue)=>Array.isArray(ids)&&ids.every(id=>typeof id==='string'&&Object.hasOwn(catalogue,id));
+  if(!valid(s.deck,cards)||!s.deck.length||!valid(s.items,items)||!valid(s.choices,s.phase==='itemReward'?items:cards))return null;
+  const uids=new Set();
+  for(const key of saveLists){
+   if(!Array.isArray(s[key]))return null;
+   for(const c of s[key]){
+    if(!c||typeof c.id!=='string'||!Object.hasOwn(cards,c.id)||!Number.isSafeInteger(c.uid)||c.uid<=0||c.uid>raw.serial||uids.has(c.uid))return null;
+    uids.add(c.uid);
+   }
+  }
+  if(s.phase==='discard'&&(!s.hand.length||!n(s.selection?.energy)))return null;
+  if(s.phase==='upgrade'&&(!s.hand.some(c=>cards[c.id].pitch)||!n(s.selection?.amount)))return null;
+  const game=Object.create(Game.prototype);
+  game.s=s;game.serial=raw.serial;
+  return game;
+ }catch{return null}
+}
+function clearRun(storage){
+ try{(storage??localStorage).removeItem(runKey);return true}catch{return false}
+}
+function saveRun(game,storage){
+ if(!phases.has(game.s.phase))return false;
+ try{(storage??localStorage).setItem(runKey,JSON.stringify({version:1,serial:game.serial,state:game.s}));return true}catch{return false}
+}

@@ -41,8 +41,13 @@ class Game {
  choose(uid){const s=this.s,i=s.hand.findIndex(c=>c.uid===uid);if(i<0)return false;if(s.phase==='discard'){const [c]=s.hand.splice(i,1);s.discard.push(c);s.energy+=s.selection.energy;s.message=`${cards[c.id].name} 버리기 완료`}
  else if(s.phase==='upgrade'){const c=cards[s.hand[i].id];if(!c.pitch)return false;s.buffs[c.pitch]=(s.buffs[c.pitch]||0)+s.selection.amount;s.message=`${c.pitch} 피해 +${s.selection.amount} — 이번 전투 동안 유지`}
  else return this.play(uid);s.selection=null;s.phase='play';return true}
- endTurn(){const s=this.s;if(s.phase!=='play')return false;const a=this.intent();let damage=0,trigger=false;
- for(let i=0;i<(a.count||1);i++){const blocked=Math.min(s.shield,a.hit);s.shield-=blocked;const loss=(a.hit-blocked)*(s.vulnerable?1.5:1);damage+=loss;s.hp=Math.max(0,s.hp-loss);trigger=this.checkCaptain()||trigger;if(!s.hp)break}
+ incoming(){const s=this.s,a=this.intent();let hp=s.hp,shield=s.shield,damage=0,trigger=false;
+ for(let i=0;i<(a.count||1);i++){const blocked=Math.min(shield,a.hit);shield-=blocked;const loss=(a.hit-blocked)*(s.vulnerable?1.5:1);damage+=loss;hp=Math.max(0,hp-loss);
+ if(!trigger&&this.has('captain')&&!s.captainUsed&&hp>0&&hp<=s.maxHp*.3){shield+=10;trigger=true}
+ if(!hp)break}
+ return {a,hp,shield,damage,trigger}}
+ endTurn(){const s=this.s;if(s.phase!=='play')return false;const {a,hp,shield,damage,trigger}=this.incoming();
+ s.hp=hp;s.shield=shield;if(trigger)s.captainUsed=true;
  s.discard.push(...s.hand.splice(0));const full=a.hit>0&&damage===0;
  if(!s.hp){s.phase='over';s.message='스태미나가 소진되어 강판되었습니다.';return true}
  const carry=(s.retain?s.shield:0)+(full&&this.has('textbook')?3:0),energy=s.crisis,double=damage===0&&s.doubleReady,defenseLocked=s.lockNext;
