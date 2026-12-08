@@ -11,7 +11,11 @@ setup(['doubleplay']);g.s.batter=1;use('doubleplay');g.endTurn();assert.ok(g.s.t
 setup(['doubleplay']);g.s.batter=2;g.s.turn=2;g.s.shield=10;use('doubleplay');g.endTurn();assert.ok(g.s.turnDouble,'all three hits blocked');
 setup(['doubleplay']);g.s.batter=2;g.s.turn=2;use('doubleplay');g.endTurn();assert.ok(!g.s.turnDouble);assert.equal(g.s.hp,50);
 setup(['organize','strong']);use('organize');use('strong');g.endTurn();assert.equal(g.s.shield,5);g.endTurn();assert.equal(g.s.shield,0);
-setup(['dive']);use('dive');assert.equal(g.s.shield,15);assert.equal(g.s.exile.length,1);
+setup(['dive']);use('dive');assert.equal(g.s.shield,15);assert.equal(g.s.exile.length,0);assert.equal(g.s.discard[0].id,'dive');g.endTurn();assert.ok(g.s.hand.some(c=>c.id==='dive'));
+setup(['organize','dive']);use('organize');use('dive');g.endTurn();assert.equal(g.s.shield,12);g.endTurn();assert.equal(g.s.shield,0);
+setup(['organize','dive'],['textbook']);use('organize');use('dive');g.endTurn();assert.equal(g.s.shield,15);
+setup(['organize','dive']);g.s.batter=1;use('organize');use('dive');g.endTurn();assert.equal(g.s.shield,20);
+for(let trial=0;trial<100;trial++){setup();assert.ok(g.s.deck.includes('fast')&&g.s.deck.includes('guard'));g.win();assert.equal(g.s.choices.length,3);assert.equal(new Set(g.s.choices).size,3);assert.ok(g.s.choices.every(id=>id!=='fast'&&id!=='guard'));assert.equal(g.reward('fast'),false);assert.equal(g.reward('guard'),false);}
 setup(['shake','guard']);g.s.draw=[g.instance('fast'),g.instance('two')];use('shake');assert.equal(g.s.hand.length,3);assert.equal(g.s.phase,'discard');assert.equal(g.endTurn(),false);g.choose(g.s.hand[0].uid);assert.equal(g.s.phase,'play');assert.equal(g.s.hand.length,2);
 setup(['breathe']);assert.equal(g.canPlay(g.s.hand[0].uid),false);g.s.hand.push(g.instance('fast'));use('breathe');g.choose(g.s.hand[0].uid);assert.equal(g.s.energy,31);
 setup(['power','aggressive','fast','two']);use('power');use('aggressive');assert.equal(damage('fast'),20);assert.equal(damage('two'),18);g.s.shield=5;g.endTurn();assert.equal(g.s.hp,55.5);assert.equal(g.s.vulnerable,false);

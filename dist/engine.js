@@ -45,12 +45,12 @@ class Game {
  for(let i=0;i<(a.count||1);i++){const blocked=Math.min(s.shield,a.hit);s.shield-=blocked;const loss=(a.hit-blocked)*(s.vulnerable?1.5:1);damage+=loss;s.hp=Math.max(0,s.hp-loss);trigger=this.checkCaptain()||trigger;if(!s.hp)break}
  s.discard.push(...s.hand.splice(0));const full=a.hit>0&&damage===0;
  if(!s.hp){s.phase='over';s.message='스태미나가 소진되어 강판되었습니다.';return true}
- const carry=(s.retain?Math.min(5,s.shield):0)+(full&&this.has('textbook')?3:0),energy=s.crisis,double=damage===0&&s.doubleReady,defenseLocked=s.lockNext;
+ const carry=(s.retain?s.shield:0)+(full&&this.has('textbook')?3:0),energy=s.crisis,double=damage===0&&s.doubleReady,defenseLocked=s.lockNext;
  this.nextTurn({block:carry,energy,double,defenseLocked});s.message=`${a.name} — 스태미나 ${damage} 소모${full?' / 완전 방어':''}${double?' / 이번 턴 피해 2배':''}${trigger?' / 주장의 손목밴드 발동':''}`;return true}
  heal(n){this.s.hp=Math.min(this.s.maxHp,this.s.hp+n)}
  acquire(id){if(!items[id]||this.has(id))return false;this.s.items.push(id);if(id==='band'){this.s.maxHp+=10;this.heal(10)}this.checkCaptain();return true}
  win(){const s=this.s;if(this.has('jacket'))this.heal(3);if(s.school===schools.length-1&&s.batter===schools[s.school].batters.length-1){s.phase='won';s.message='마지막 아웃! 대회 우승';return}
- s.phase='reward';s.choices=shuffle(Object.keys(cards)).slice(0,3);s.message='타자 아웃! 카드 보상을 선택하세요.'}
+ s.phase='reward';s.choices=shuffle(Object.keys(cards).filter(id=>id!=='fast'&&id!=='guard')).slice(0,3);s.message='타자 아웃! 카드 보상을 선택하세요.'}
  reward(id){const s=this.s;if(s.phase!=='reward'||(id&&!s.choices.includes(id)))return false;if(id)s.deck.push(id);
  if(s.batter===schools[s.school].batters.length-1){s.phase='itemReward';s.choices=shuffle(Object.keys(items).filter(k=>!this.has(k))).slice(0,3);this.heal(15);s.message='학교 클리어! 스태미나 15 회복. 아이템을 선택하세요.'}
  else{s.batter++;this.battle()}return true}
