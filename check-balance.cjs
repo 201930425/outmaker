@@ -2,9 +2,9 @@ const vm=require('node:vm'),fs=require('node:fs');
 vm.runInNewContext(fs.readFileSync('dist/content.js','utf8')+fs.readFileSync('dist/engine.js','utf8')+`
 const preferred={
  base:[],
- fast:['firstStrike','repeat','two','power','inside','aggressive','rest','guard'],
- combo:['dropCurve','bait','curve','change','slider','strikeout','rest','sinker','firstStrike'],
- defense:['catcherBlock','lowSinker','strong','sinker','doubleplay','organize','clutch','splitter','rest','moundVisit']
+ fast:['meteorFast','firstStrike','repeat','two','power','inside','aggressive','rest','guard'],
+ combo:['echoCurve','ghostSlider','dropCurve','bait','curve','change','slider','strikeout','rest','sinker','firstStrike'],
+ defense:['tideChange','thunderSinker','catcherBlock','lowSinker','strong','sinker','doubleplay','organize','clutch','splitter','rest','moundVisit']
 };
 const itemPrefs={base:['jacket','band','towel'],fast:['rosin','weight','gun','jacket','band'],combo:['scouting','analysis','sign','notebook','tape','jacket'],defense:['mitt','gold','spikes','textbook','band','jacket']};
 function ranked(opts,priority){return priority.find(id=>opts.includes(id))}

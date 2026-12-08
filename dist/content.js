@@ -37,6 +37,12 @@ const cards = {
  moundVisit:{name:'마운드 방문',type:'tactic',cost:1,exhaust:true,text:'상대가 공격하지 않는 턴에만 사용. 스태미나 4 회복, 다음 턴 카드 1장 추가. 소멸.'},
  signSwap:{name:'사인 교환',type:'tactic',cost:1,text:'손패 구종 카드 1장을 선택합니다. 이번 턴 그 카드의 비용 -1. 중첩 가능, 최소 0.'},
  lowSinker:{name:'낮게 제구',type:'pitch',pitch:'싱커',cost:1,damage:4,block:2,text:'피해 4. 수비력 2. 이번 턴 수비 카드를 먼저 사용했다면 수비력 6.'},
+ ghostSlider:{name:'유령 슬라이더',type:'pitch',pitch:'슬라이더',cost:1,damage:4,magic:'ghost',cue:'번트 수비 관통',text:'피해 4. 직전 구종이 패스트볼이면 이 카드 피해 중 최대 5가 상대 수비력을 무시합니다.'},
+ echoCurve:{name:'메아리 커브',type:'pitch',pitch:'커브',cost:1,damage:5,magic:'echo',cue:'다음 턴 구종 배합',text:'피해 5. 다음 턴 첫 구종이 커브가 아니면 피해 +4. 중첩되지 않습니다.'},
+ meteorFast:{name:'유성 포심',type:'pitch',pitch:'패스트볼',cost:2,damage:11,magic:'meteor',cue:'상대가 공격하지 않을 때',text:'피해 11. 상대가 이번 턴 공격하지 않으면 추가 피해 5.'},
+ tideChange:{name:'파도 체인지업',type:'pitch',pitch:'체인지업',cost:1,damage:4,magic:'tide',cue:'상대 연타 대응',text:'피해 4. 상대가 두 번 이상 타격할 예정이라면 수비력 6.'},
+ thunderSinker:{name:'번개 싱커',type:'pitch',pitch:'싱커',cost:1,damage:4,magic:'thunder',cue:'수비 후 역공',text:'피해 4. 상대가 공격하고 지금 수비력으로 스태미나 손실이 없다면 추가 피해 5.'},
+ eclipseFork:{name:'월식 포크',type:'pitch',pitch:'포크볼',cost:2,damage:8,magic:'eclipse',cue:'스태미나 위기',exhaust:true,text:'피해 8. 스태미나 30% 이하라면 실제 피해만큼 최대 5 회복. 소멸.'},
  pickoff: {name:'1루 견제',type:'defense',cost:1,block:5,text:'수비력 5. 이번 턴 다음 구종 피해 +3.'}
 };
 const items = {

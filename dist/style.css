@@ -39,3 +39,9 @@ canvas{object-fit:fill}@media(min-width:901px) and (max-height:919px){header{hei
 .enemy-shield.active b{color:#a3e3f7}
 .boss-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:10px;margin:14px 0}
 .boss-guide>div{border:1px solid #61786b;background:#1a323a;padding:12px}.boss-guide p{margin:5px 0 0}
+.card.magic{background:#eee1fb;border-color:#c692ef}
+.card.magic .art{background:#382465;color:#f4dbff;border-color:#9d79cb;text-shadow:1px 2px #171129}
+.card.magic.ghost .art{background:#3d366f}.card.magic.meteor .art{background:#843c29}
+.card.magic.tide .art{background:#18585e}.card.magic.thunder .art{background:#665621}.card.magic.eclipse .art{background:#38214e}
+.magic-cue{display:inline-block;color:#56397b;font-size:11px;font-weight:800;margin:0 0 5px;padding:3px 5px;background:#e2c9f5;border-radius:4px}
+.magic-cue.ready{background:#254933;color:#e4ff9c}

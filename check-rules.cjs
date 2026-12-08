@@ -6,7 +6,7 @@ const context=vm.createContext({console,assert,fixedOldPatterns});vm.runInContex
 let g;function setup(ids=[],itemIds=[]){g=new Game();g.s.phase='play';g.s.choices=[];g.s.enemy=10000;g.s.hand=ids.map(id=>g.instance(id));g.s.draw=[];g.s.discard=[];g.s.energy=30;g.intent=()=>{const row=fixedOldPatterns[g.s.batter], [raw,count=1]=row[(g.s.turn-1)%row.length],hit=raw?raw+g.s.enemyBonus:0;return {name:'fixture',hit,firstHit:Math.max(0,hit-g.s.foeWeak),count}};for(const id of itemIds)g.acquire(id);return g}
 function use(id){const c=g.s.hand.find(c=>c.id===id);assert.ok(c,'missing '+id);assert.ok(g.play(c.uid),'unplayable '+id)}
 function damage(id){const before=g.s.enemy;use(id);return before-g.s.enemy}
-assert.equal(Object.keys(cards).length,38);assert.equal(Object.keys(items).length,18);assert.equal(new Game().s.deck.length,10);
+assert.equal(Object.keys(cards).length,44);assert.equal(Object.keys(items).length,18);assert.equal(new Game().s.deck.length,10);
 setup(['fast','two','repeat']);assert.equal(damage('fast'),6);assert.equal(damage('two'),14);assert.equal(damage('repeat'),10);assert.equal(g.s.last,'패스트볼');g.endTurn();assert.equal(g.s.last,'패스트볼');
 setup(['slider','fast','slider','change','curve','sinker','guard','splitter']);assert.equal(damage('slider'),5);use('fast');assert.equal(damage('slider'),10);use('change');assert.equal(g.s.shield,5);g.s.draw=[g.instance('fast')];use('curve');assert.ok(g.s.hand.some(c=>c.id==='fast'));use('sinker');assert.equal(g.s.shield,9);use('guard');assert.equal(damage('splitter'),18);
 setup(['doubleplay']);use('doubleplay');g.endTurn();assert.ok(g.s.turnDouble);g.s.hand=[g.instance('fast')];assert.equal(g.damage('fast'),12);g.endTurn();assert.ok(!g.s.turnDouble);
@@ -93,5 +93,24 @@ for(let school=0;school<3;school++){
  if(school===1){assert.equal(a.drain,1);run.s.last='패스트볼';assert.equal(run.damage('fast'),3);run.endTurn();assert.equal(run.s.hp,stamina);assert.equal(run.s.energy,2);run.endTurn();assert.equal(run.s.energy,3);}
  if(school===2){assert.equal(a.hit,5);assert.equal(a.count,2);assert.equal(run.nextIntent().hit,26);run.endTurn();assert.equal(run.s.hp,stamina-10);assert.equal(run.intent().name,'결승 풀스윙');}
  }
-console.log('PASS: combat, school scaling, three boss patterns, energy drain and guaranteed attack chain');
+// Six scenario-oriented magic pitches, their timing and ordinary reward eligibility.
+setup(['fast','ghostSlider']);g.s.enemyShield=5;assert.equal(g.damagePreview('ghostSlider'),'0');g.s.last='패스트볼';assert.equal(g.damagePreview('ghostSlider'),'4');assert.equal(damage('ghostSlider'),4);assert.equal(g.s.enemyShield,5);assert.equal(damage('fast'),1);
+setup(['echoCurve','echoCurve','fast']);assert.equal(damage('echoCurve'),5);use('echoCurve');assert.ok(g.s.echoNext);assert.equal(damage('fast'),6);
+g.endTurn();g.s.hand=['slider','fast'].map(id=>g.instance(id));assert.ok(g.s.echoReady);assert.ok(saveRun(g,memory));assert.ok(loadRun(memory).s.echoReady);assert.equal(damage('slider'),14);assert.equal(damage('fast'),6);
+setup(['echoCurve']);use('echoCurve');g.endTurn();g.s.hand=['echoCurve','fast'].map(id=>g.instance(id));assert.equal(damage('echoCurve'),5);assert.equal(damage('fast'),6);assert.ok(g.s.echoNext);
+setup(['meteorFast']);assert.equal(g.damage('meteorFast'),11);g.s.batter=1;assert.equal(damage('meteorFast'),16);
+setup(['tideChange','tideChange']);use('tideChange');assert.equal(g.s.shield,0);g.s.batter=3;use('tideChange');assert.equal(g.s.shield,6);
+setup(['thunderSinker']);g.s.shield=7;assert.equal(g.damage('thunderSinker'),4);g.s.shield=8;assert.equal(damage('thunderSinker'),9);
+setup(['thunderSinker']);g.s.batter=1;g.s.shield=20;assert.equal(g.damage('thunderSinker'),4);
+setup(['eclipseFork']);g.s.hp=18;g.s.enemyShield=6;assert.equal(damage('eclipseFork'),2);assert.equal(g.s.hp,20);assert.equal(g.s.exile[0].id,'eclipseFork');
+setup(['eclipseFork']);g.s.hp=19;use('eclipseFork');assert.equal(g.s.hp,19);
+setup(['eclipseFork']);g.s.hp=10;g.s.enemy=2;use('eclipseFork');assert.equal(g.s.hp,12);
+const offered=new Set();let regular=0;
+ for(let seed=0;seed<500;seed++){const test=new Game(seed);test.startItem(test.s.choices[0]);test.s.enemy=0;test.win();
+ assert.equal(test.s.phase,'reward');assert.equal(test.s.choices.length,3);
+ const magic=test.s.choices.find(id=>cards[id].magic);for(const id of test.s.choices)if(cards[id].magic)offered.add(id);
+ if(magic){regular++;assert.ok(test.reward(magic));assert.ok(test.s.deck.includes(magic));assert.equal(test.s.school,0);assert.equal(test.s.batter,1);}
+ }
+ assert.equal(offered.size,6);assert.ok(regular>100&&regular<500);
+ console.log('PASS: 44 cards, 18 items, legacy combat, six magic effects and all six in first-batter normal rewards');
 `,context);

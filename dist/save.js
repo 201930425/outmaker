@@ -31,7 +31,7 @@ function loadRun(storage){
   if(s.phase==='discount'&&!s.hand.some(c=>cards[c.id].pitch))return null;
   if(s.phase==='upgrade'&&(!s.hand.some(c=>cards[c.id].pitch)||!n(s.selection?.amount)))return null;
   const game=Object.create(Game.prototype);
-  s.enemyShield??=0;game.s=s;game.serial=raw.serial;
+  s.enemyShield??=0;s.echoNext=s.echoNext===true;s.echoReady=s.echoReady===true;game.s=s;game.serial=raw.serial;
   return game;
  }catch{return null}
 }
