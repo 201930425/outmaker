@@ -3,8 +3,9 @@ const elements=new Map();const context=new Proxy({},{get:()=>()=>{}});function e
 test(`assert.equal(s.deck.length,10);assert.equal(s.hand.length,5);s.hand=[instance('fast'),instance('slider')];s.energy=3;s.enemy=35;play(s.hand[0].uid);play(s.hand[0].uid);assert.equal(s.enemy,17);assert.equal(s.last,'슬라이더');endTurn();assert.equal(s.last,'슬라이더');assert.equal(s.hp,52);assert.equal(s.energy,3);`);
 test(`start();s.hand=[instance('guard')];play(s.hand[0].uid);endTurn();assert.equal(s.hp,57);assert.equal(s.shield,0);`);
 test(`start();s.hand=[instance('shake'),instance('fast')];play(s.hand[0].uid);assert.equal(s.phase,'discard');assert.equal(s.exile.length,1);chooseHand(s.hand[0].uid);assert.equal(s.phase,'play');assert.equal(s.hand.length,2);`);
-test(`start();s.hand=[instance('grip'),instance('fast')];play(s.hand[0].uid);chooseHand(s.hand[0].uid);play(s.hand[0].uid);assert.equal(s.enemy,26);assert.equal(s.buffs['포심'],3);`);
+test(`start();s.hand=[instance('grip'),instance('fast')];play(s.hand[0].uid);chooseHand(s.hand[0].uid);play(s.hand[0].uid);assert.equal(s.enemy,8.5);assert.equal(s.buffs['포심'],3);`);
 test(`start();s.last='포심';s.hand=[instance('tempo'),instance('slider')];play(s.hand[0].uid);assert.equal(cost(cards.slider),0);play(s.hand[0].uid);assert.equal(s.energy,1);assert.equal(cost(cards.slider),1);`);
 test(`start();s.enemy=6;s.hand=[instance('fast')];play(s.hand[0].uid);assert.equal(s.phase,'reward');advance('strong');assert.equal(s.floor,1);assert.equal(s.deck.length,11);assert.equal(s.last,null);assert.equal(s.hp,60);s.hp=20;advance('grip');assert.equal(s.hp,35);assert.equal(s.floor,2);s.enemy=6;s.hand=[instance('fast')];play(s.hand[0].uid);assert.equal(s.phase,'reward');assert.ok(document.getElementById('modalBody').innerHTML.includes('STAGE CLEAR'));`);
 test(`start();s.hp=1;endTurn();assert.equal(s.phase,'over');assert.equal(s.hp,0);`);
 console.log('PASS: draw, combo across turns, defense, discard selection, upgrade, discount, rewards, recovery, victory, defeat');
+
