@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs');
-vm.runInNewContext(fs.readFileSync('dist/content.js','utf8')+fs.readFileSync('dist/engine.js','utf8')+`
+vm.runInNewContext(fs.readFileSync(process.env.MAGIC_TUNING||'dist/magic-tuning.js','utf8')+fs.readFileSync('dist/content.js','utf8')+fs.readFileSync('dist/engine.js','utf8')+`
 const preferred={
  base:[],
  fast:['meteorFast','firstStrike','repeat','two','power','inside','aggressive','rest','guard'],

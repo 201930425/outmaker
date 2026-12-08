@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const fixedOldPatterns=[
  [[8],[12]],[[0],[24]],[[7],[0],[14]],[[4,3],[8]],[[16],[0],[9]],[[0],[18],[5,2]],[[5,3],[0],[20]],[[12],[0],[26]],[[10],[6,3],[0],[28]]
 ];
-const context=vm.createContext({console,assert,fixedOldPatterns});vm.runInContext(fs.readFileSync('dist/content.js','utf8')+fs.readFileSync('dist/engine.js','utf8')+fs.readFileSync('dist/save.js','utf8')+`
+const context=vm.createContext({console,assert,fixedOldPatterns});vm.runInContext(fs.readFileSync(process.env.MAGIC_TUNING||'dist/magic-tuning.js','utf8')+fs.readFileSync('dist/content.js','utf8')+fs.readFileSync('dist/engine.js','utf8')+fs.readFileSync('dist/save.js','utf8')+`
 let g;function setup(ids=[],itemIds=[]){g=new Game();g.s.phase='play';g.s.choices=[];g.s.enemy=10000;g.s.hand=ids.map(id=>g.instance(id));g.s.draw=[];g.s.discard=[];g.s.energy=30;g.intent=()=>{const row=fixedOldPatterns[g.s.batter], [raw,count=1]=row[(g.s.turn-1)%row.length],hit=raw?raw+g.s.enemyBonus:0;return {name:'fixture',hit,firstHit:Math.max(0,hit-g.s.foeWeak),count}};for(const id of itemIds)g.acquire(id);return g}
 function use(id){const c=g.s.hand.find(c=>c.id===id);assert.ok(c,'missing '+id);assert.ok(g.play(c.uid),'unplayable '+id)}
 function damage(id){const before=g.s.enemy;use(id);return before-g.s.enemy}
