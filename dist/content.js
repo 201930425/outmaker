@@ -91,4 +91,16 @@ const schools=[
   ['긴 승부 끝의 장타자',37,'captain'],['홈런과 커트를 섞는 부주장',40,'captain',false,1],['결승의 주장',43.5,'captain',false,1]
  ].map(makeBatter)}
 ];
+// Shared school bonuses apply to every batter, special moves included.
+const schoolBonuses=[{hit:0,block:0},{hit:1,block:2},{hit:2,block:4}];
+const schoolBosses=[
+ {name:'작전형 주장',title:'기습 번트',note:'첫 턴에 번트. 다음 턴 상대 수비력 6.',moves:()=>[action('기습 번트',0,1,{block:6,onlyFirst:true})]},
+ {name:'사인을 읽는 주장',title:'사인 읽기',note:'첫 턴 다음 내 턴 행동력 -1. 같은 구종을 연속으로 던지면 피해 -3.',read:true,moves:()=>[action('사인 읽기',0,1,{drain:1,onlyFirst:true})]},
+ {name:'결승의 해결사',title:'커트 후 장타',note:'첫 턴 5 피해 × 2 후, 다음 턴 26 피해가 확정됩니다.',moves:i=>[action('파울 압박',3,2,{follow:i+1,onlyFirst:true}),action('결승 풀스윙',24,1,{followOnly:true})]}
+];
+schools.forEach((school,i)=>{
+ school.bonus=schoolBonuses[i];
+ const batter=school.batters.at(-1),boss=schoolBosses[i];
+ Object.assign(batter,{name:boss.name,boss,read:!!boss.read,hitBonus:0,pattern:[...batter.pattern,...boss.moves(batter.pattern.length)]});
+});
 const starterDeck=['fast','fast','fast','fast','guard','guard','guard','guard','slider','shake'];

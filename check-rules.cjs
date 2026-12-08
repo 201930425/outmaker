@@ -79,5 +79,19 @@ setup(['brawl','strikeout']);g.s.pitchCount=2;g.s.usedPitches=['패스트볼','�
 setup(['fork']);g.s.hp=40;g.s.enemyShield=5;use('fork');assert.equal(g.s.hp,41);assert.equal(g.s.enemyShield,0);
 setup([]);g.s.enemyShield=5;g.endTurn();assert.equal(g.s.enemyShield,0);g.s.enemyShield=5;g.battle();assert.equal(g.s.enemyShield,0);
 for(const [type,amount] of [['contact',5],['patient',6],['reader',7]]){const a=batterTypes[type].moves.find(a=>a.name==='번트');assert.equal(a.hit,0);assert.equal(a.block,amount);}
-console.log('PASS: expansion rules and bunt forecast, guard absorption, multi-hit, damaging tactics, fork healing, guard expiry, save compatibility');
+// Compare the same base move, without unrelated per-batter modifiers, in each school.
+for(let school=0;school<3;school++){
+ const run=new Game(63);run.s.school=school;
+ run.s.batter=schools[school].batters.findIndex(b=>b.type==='cutter'&&!b.hitBonus);
+ assert.equal(run.describeAction(0).hit,4+school);assert.equal(run.describeAction(0).count,3);
+ run.s.batter=schools[school].batters.findIndex(b=>b.type==='patient'&&!b.hitBonus);
+ const normalBunt=run.sEnemy.pattern.findIndex(a=>a.name==='번트');assert.equal(run.describeAction(normalBunt).block,6+school*2);
+ run.s.batter=8;run.battle();const a=run.intent();
+ assert.ok(run.sEnemy.boss);assert.equal(a.onlyFirst,true);
+ const stamina=run.s.hp;
+ if(school===0){assert.equal(a.block,6);run.endTurn();assert.equal(run.s.hp,stamina);assert.equal(run.s.enemyShield,6);}
+ if(school===1){assert.equal(a.drain,1);run.s.last='패스트볼';assert.equal(run.damage('fast'),3);run.endTurn();assert.equal(run.s.hp,stamina);assert.equal(run.s.energy,2);run.endTurn();assert.equal(run.s.energy,3);}
+ if(school===2){assert.equal(a.hit,5);assert.equal(a.count,2);assert.equal(run.nextIntent().hit,26);run.endTurn();assert.equal(run.s.hp,stamina-10);assert.equal(run.intent().name,'결승 풀스윙');}
+ }
+console.log('PASS: combat, school scaling, three boss patterns, energy drain and guaranteed attack chain');
 `,context);

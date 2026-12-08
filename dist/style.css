@@ -37,3 +37,5 @@ canvas{object-fit:fill}@media(min-width:901px) and (max-height:919px){header{hei
 .enemy-shield b{color:#d6e5e7;font-variant-numeric:tabular-nums}
 .enemy-shield.active{color:#a3e3f7;font-weight:700}
 .enemy-shield.active b{color:#a3e3f7}
+.boss-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:10px;margin:14px 0}
+.boss-guide>div{border:1px solid #61786b;background:#1a323a;padding:12px}.boss-guide p{margin:5px 0 0}

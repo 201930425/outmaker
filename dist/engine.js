@@ -12,7 +12,7 @@ class Game {
  if(turn===1){const opening=moves.findIndex(a=>a.onlyFirst);if(opening>=0)return opening}
  const allowed=moves.map((a,i)=>({a,i})).filter(({a,i})=>!a.followOnly&&!a.onlyFirst&&i!==previous);
  return allowed[Math.floor(this.random()*allowed.length)].i}
- describeAction(index){const a=this.sEnemy.pattern[index];return {...a,hit:a.hit?a.hit+this.sEnemy.hitBonus:0}}
+ describeAction(index){const a=this.sEnemy.pattern[index],bonus=schools[this.s.school].bonus;return {...a,hit:a.hit?a.hit+this.sEnemy.hitBonus+bonus.hit:0,block:a.block?a.block+bonus.block:0}}
  intent(){const a=this.describeAction(this.s.action);const hit=a.hit?a.hit+this.s.enemyBonus:0;
  return {...a,hit,firstHit:Math.max(0,hit-this.s.foeWeak)}}
  nextIntent(){return this.describeAction(this.s.nextAction)}
@@ -73,10 +73,10 @@ class Game {
  s.hp=hp;s.shield=shield;if(trigger)s.captainUsed=true;
  s.discard.push(...s.hand.splice(0));const full=a.hit>0&&damage===0;
  if(!s.hp){s.phase='over';s.message='스태미나가 소진되어 강판되었습니다.';return true}
- const carry=(s.retain?s.shield:0)+(full&&this.has('textbook')?3:0),energy=s.crisis,double=damage===0&&s.doubleReady,defenseLocked=s.lockNext;
+ const carry=(s.retain?s.shield:0)+(full&&this.has('textbook')?3:0),energy=s.crisis-(a.drain||0),double=damage===0&&s.doubleReady,defenseLocked=s.lockNext;
  const mitt=full&&this.has('mitt')&&!s.mittUsed;if(mitt)s.mittUsed=true;
  s.enemyShield=a.block||0;
- this.nextTurn({block:carry,energy,double,defenseLocked,drawBonus:s.visitDraw+(mitt?1:0)});s.message=`${a.name} — ${a.block?`상대 수비력 +${a.block} (이번 턴)`:`스태미나 ${damage} 소모`}${full?' / 완전 방어':''}${double?' / 이번 턴 피해 2배':''}${trigger?' / 주장의 손목밴드 발동':''}`;return true}
+ this.nextTurn({block:carry,energy,double,defenseLocked,drawBonus:s.visitDraw+(mitt?1:0)});s.message=`${a.name} — ${a.block?`상대 수비력 +${a.block} (이번 턴)`:a.drain?`이번 턴 행동력 -${a.drain}`:`스태미나 ${damage} 소모`}${full?' / 완전 방어':''}${double?' / 이번 턴 피해 2배':''}${trigger?' / 주장의 손목밴드 발동':''}`;return true}
  heal(n){this.s.hp=Math.min(this.s.maxHp,this.s.hp+n)}
  acquire(id){if(!items[id]||this.has(id))return false;this.s.items.push(id);if(id==='band'){this.s.maxHp+=10;this.heal(10)}this.checkCaptain();return true}
  win(){const s=this.s;if(this.has('jacket'))this.heal(3);if(this.has('towel')&&[3,6].includes(s.batter+1))this.heal(4);if(s.school===schools.length-1&&s.batter===schools[s.school].batters.length-1){s.phase='won';s.message='마지막 아웃! 대회 우승';return}
