@@ -83,8 +83,13 @@ function phaseDialog(){const s=game.s;if(s.phase==='bracket'){bracketScreen(true
  show(`<span class="eyebrow">BATTER OUT</span><h2>${next?'라운드 클리어 · 카드 보상':'다음 승부를 위한 선택'}</h2><p>카드 1장을 덱에 추가합니다. 다음 타자부터 사용합니다. 마구는 첫 학교부터 일반 카드 보상에 함께 등장합니다.</p>${next?`<div class="next-school" id="nextSchool"><strong>다음 상대 · ${next.name} / ${next.style}</strong><span>${next.plan}</span></div>`:''}<div class="choices">${s.choices.map(id=>`<button class="card ${cards[id].type} ${cardTone(cards[id])}" data-reward="${id}">${cardHTML(id)}${id===s.recommendedCard?'<span class="reward-recommend">다음 학교 대비 추천</span>':''}</button>`).join('')}</div><button class="action" id="skip">건너뛰기</button>`);
  document.querySelectorAll('[data-reward]').forEach(b=>b.onclick=()=>reward(b.dataset.reward));$('skip').onclick=()=>reward();
  }else if(s.phase==='dugout'||s.phase==='brush'){
- const brush=s.phase==='brush',options=game.removable(brush);
- show(`<span class="eyebrow">${brush?'CLUBHOUSE':'DUGOUT'}</span><h2>${brush?'클리닝 브러시':'더그아웃에서 한숨 돌리기'}</h2><p>${brush?'포심·수비 중 1장을 제거할 수 있습니다.':'카드 1장을 빼거나 스태미나를 6 회복하세요.'} · 현재 스태미나 ${s.hp} / ${s.maxHp} · 덱 ${s.deck.length}장 (최소 8장)</p><div class="choices stop-choices">${options.map(id=>`<button class="card ${cards[id].type} ${cardTone(cards[id])}" data-remove="${id}">${cardHTML(id)}</button>`).join('')}</div>${brush?'':'<button class="action" id="stopHeal">스태미나 6 회복</button>'}<button class="action" id="stopSkip">건너뛰기</button>`);
+ const brush=s.phase==='brush',removable=new Set(game.removable(brush)),counts=new Map();
+ for(const id of s.deck){if(!brush||['fast','guard'].includes(id))counts.set(id,(counts.get(id)||0)+1);}
+ const options=[...counts].map(([id,count])=>{
+  const card=cards[id];
+  return `<button type="button" class="card ${card.type} ${cardTone(card)}" data-remove="${id}" aria-label="${card.name}, 덱에 ${count}장${removable.has(id)?', 1장 제거':''}"${removable.has(id)?'':' disabled'}>${cardHTML(id)}<span class="stop-card-count">덱에 <strong>${count}장</strong></span></button>`;
+ }).join('');
+ show(`<span class="eyebrow">${brush?'CLUBHOUSE':'DUGOUT'}</span><h2>${brush?'클리닝 브러시':'더그아웃에서 한숨 돌리기'}</h2><p>${brush?'포심·수비 중 1장을 제거할 수 있습니다.':'카드 1장을 빼거나 스태미나를 6 회복하세요.'} · 현재 스태미나 ${s.hp} / ${s.maxHp} · 덱 ${s.deck.length}장 (최소 8장)</p><p class="stop-deck-note">${removable.size?'같은 카드는 한곳에 모여 있습니다. 카드를 선택하면 1장만 제거합니다.':'덱은 최소 8장을 유지해야 하므로 카드를 제거할 수 없습니다.'}</p><div class="choices stop-choices" aria-label="${brush?'정리 가능한 기본 카드':'현재 덱 카드와 보유 수량'}">${options}</div>${brush?'':'<button class="action" id="stopHeal">스태미나 6 회복</button>'}<button class="action" id="stopSkip">건너뛰기</button>`);
  const take=(action,id)=>{if(game.restStop(action,id)){$('modal').close();render();phaseDialog()}};
  document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>take('remove',b.dataset.remove));
  if(!brush)$('stopHeal').onclick=()=>take('heal');$('stopSkip').onclick=()=>take('skip');

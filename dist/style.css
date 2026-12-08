@@ -86,3 +86,9 @@ canvas{object-fit:fill}@media(min-width:901px) and (max-height:919px){header{hei
  .bracket-slot p{margin:5px 0}.slot-boss{padding-top:4px}
  .postseason h2{margin:4px 0}.postseason>p{font-size:12px;margin:5px 0}
 }
+
+/* Dugout deck quantities stay readable across card types. */
+.stop-deck-note{font-size:12px;margin:6px 0 8px!important}
+.stop-choices .stop-card-count{display:inline-flex;align-items:center;gap:4px;margin:5px 4px 4px;padding:2px 6px;border:1px solid #8da3ae;border-radius:4px;background:#12283a;color:#fff0cb;font-size:11px;font-weight:700;line-height:1.2}
+.stop-card-count strong{font-size:13px}
+.stop-choices .card:disabled{opacity:.74;cursor:not-allowed}
