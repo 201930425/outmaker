@@ -64,12 +64,12 @@ const action=(name,hit,count=1,opts={})=>({name,hit,count,...opts});
 const batterTypes={
  attack:{label:'적극형',moves:[action('과감한 스윙',8),action('강공',12),action('빠른 스윙',6,2),action('호흡 고르기',0)]},
  slugger:{label:'장타형',moves:[action('묵직한 타구',12),action('큰 스윙 준비',0,1,{follow:2}),action('홈런 스윙',24,1,{followOnly:true}),action('힘을 뺀 스윙',8)]},
- contact:{label:'교타형',moves:[action('밀어치기',7),action('짧게 끊어치기',9),action('정교한 타격',14),action('코스 살피기',0)]},
+ contact:{label:'교타형',moves:[action('밀어치기',7),action('짧게 끊어치기',9),action('정교한 타격',14),action('코스 살피기',0),action('번트',0,1,{block:5})]},
  cutter:{label:'커트형',moves:[action('연속 커트',4,3),action('짧은 스윙',8),action('긴 커트 승부',3,4),action('자세 재정비',0)]},
  ambush:{label:'초구형',moves:[action('기습 강공',16,1,{onlyFirst:true}),action('호흡 고르기',0),action('짧게 끊어치기',9),action('초구 타이밍 재현',12)]},
- patient:{label:'선구안형',moves:[action('구종 관찰',0,1,{follow:1}),action('노림수 타격',18,1,{followOnly:true}),action('연속 커트',5,2),action('볼 배합 읽기',8)]},
+ patient:{label:'선구안형',moves:[action('구종 관찰',0,1,{follow:1}),action('노림수 타격',18,1,{followOnly:true}),action('연속 커트',5,2),action('볼 배합 읽기',8),action('번트',0,1,{block:6})]},
  series:{label:'연타형',moves:[action('연속 타격',5,3),action('빠른 배트',7,2),action('스윙 조정',0,1,{follow:3}),action('강한 타구',20,1,{followOnly:true})]},
- reader:{label:'배합 간파형',moves:[action('높은 공 노리기',11),action('구종을 기다림',0,1,{follow:2}),action('익숙한 구종 타격',17,1,{followOnly:true}),action('맞춰 치기',5,2)]},
+ reader:{label:'배합 간파형',moves:[action('높은 공 노리기',11),action('구종을 기다림',0,1,{follow:2}),action('익숙한 구종 타격',17,1,{followOnly:true}),action('맞춰 치기',5,2),action('번트',0,1,{block:7})]},
  captain:{label:'커트·장타형',moves:[action('날카로운 타구',10),action('끈질긴 커트',6,3),action('결정적인 한 방 준비',0,1,{follow:3}),action('풀 스윙',28,1,{followOnly:true}),action('강한 라인드라이브',14)]}
 };
 const opponentTemplates=[

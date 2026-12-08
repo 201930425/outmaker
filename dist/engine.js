@@ -18,20 +18,27 @@ class Game {
  nextIntent(){return this.describeAction(this.s.nextAction)}
  blockPreview(id){const s=this.s,c=cards[id];
  return (c.block||0)+(id==='catcherBlock'&&this.intent().count>=2&&this.intent().hit>0?4:0)+(id==='lowSinker'&&s.defenseCount>0?4:0)+(c.type==='defense'&&s.defenseCount===0?((this.has('gold')?2:0)+(this.has('spikes')&&s.turn===1?2:0)):0)+(id==='dropCurve'&&s.last==='패스트볼'?2:0)+(id==='change'&&s.last&&s.last!==c.pitch?5:0)+(c.pitch&&c.pitch!=='패스트볼'&&s.last&&s.last!==c.pitch&&this.has('tape')&&!s.tapeUsed?3:0)}
- battle(){Object.assign(this.s,{enemy:this.sEnemy.hp,hand:[],draw:shuffle(this.s.deck.map(id=>this.instance(id)),()=>this.random()),discard:[],exile:[],last:null,buffs:{},turn:0,phase:'play',captainUsed:false,mittUsed:false,tapeUsed:false,firstPitch:false,action:null,nextAction:null,selection:null,choices:[]});this.nextTurn();this.s.message=`${schools[this.s.school].name} — ${this.sEnemy.name} 등장`}
+ battle(){Object.assign(this.s,{enemy:this.sEnemy.hp,enemyShield:0,hand:[],draw:shuffle(this.s.deck.map(id=>this.instance(id)),()=>this.random()),discard:[],exile:[],last:null,buffs:{},turn:0,phase:'play',captainUsed:false,mittUsed:false,tapeUsed:false,firstPitch:false,action:null,nextAction:null,selection:null,choices:[]});this.nextTurn();this.s.message=`${schools[this.s.school].name} — ${this.sEnemy.name} 등장`}
  draw(n){const s=this.s;for(let i=0;i<n;i++){if(!s.draw.length)s.draw=shuffle(s.discard.splice(0),()=>this.random());if(!s.draw.length)break;s.hand.push(s.draw.pop())}}
  nextTurn({block=0,energy=0,double=false,defenseLocked=false,drawBonus=0}={}){const s=this.s;s.turn++;s.action=s.nextAction??this.rollAction(s.turn);s.nextAction=this.rollAction(s.turn+1,s.action);Object.assign(s,{energy:3+energy,shield:block,power:0,tempo:false,aggressive:false,vulnerable:false,clutch:false,retain:false,doubleReady:false,crisis:0,turnDouble:double,fastCount:0,defenseCount:0,pitchCount:0,nextPitchBonus:0,enemyBonus:0,defenseLocked,lockNext:false,comboUsed:false,notebookUsed:false,usedPitches:[],foeWeak:0,visitDraw:0,discounts:{}});this.draw(5+drawBonus);this.checkCaptain()}
  checkCaptain(){const s=this.s;if(this.has('captain')&&!s.captainUsed&&s.hp>0&&s.hp<=s.maxHp*.3){s.shield+=10;s.captainUsed=true;return true}return false}
  cost(c,uid){const s=this.s;return Math.max(0,c.cost-(s.tempo&&c.pitch&&s.last&&s.last!==c.pitch?1:0)-(this.has('rosin')&&c.pitch==='패스트볼'&&s.fastCount===0?1:0)-(s.discounts[uid]||0))}
  canPlay(uid){const s=this.s,c=cards[s.hand.find(x=>x.uid===uid)?.id];if(!c||s.phase!=='play'||s.energy<this.cost(c,uid))return false;if(s.defenseLocked&&c.type==='defense')return false;if((c.upgrade||c===cards.signSwap)&&!s.hand.some(x=>cards[x.id].pitch))return false;if(c===cards.strikeout&&s.usedPitches.length<2)return false;if(c===cards.moundVisit&&this.intent().hit)return false;if(c===cards.breathe&&s.hand.length<2)return false;return true}
  hits(id){return id==='repeat'&&this.s.last==='패스트볼'?2:1}
- damage(id,base=cards[id].damage){const s=this.s,c=cards[id];if(id==='brawl')return s.pitchCount*5;if(id==='strikeout')return 9;if(!c.pitch)return 0;const combo=!!s.last&&s.last!==c.pitch,fast=c.pitch==='패스트볼';let n=base+(s.buffs[c.pitch]||0)+s.nextPitchBonus;
+ rawDamage(id,base=cards[id].damage){const s=this.s,c=cards[id];if(id==='brawl')return s.pitchCount*5;if(id==='strikeout')return 9;if(!c.pitch)return 0;const combo=!!s.last&&s.last!==c.pitch,fast=c.pitch==='패스트볼';let n=base+(s.buffs[c.pitch]||0)+s.nextPitchBonus;
  if(fast)n+=s.power+(this.has('weight')?2:0)+(this.has('gun')&&s.fastCount===2?8:0);
  if(id==='slider'&&combo)n+=5;if(id==='dropCurve'&&s.last==='패스트볼')n+=5;if(id==='firstStrike'&&!s.firstPitch)n+=4;if(id==='splitter'&&s.defenseCount>0)n+=6;
  if(combo&&this.has('sign'))n+=2;if(s.clutch)n+=s.shield;
  return Math.max(0,n*(s.turnDouble?2:1)*(fast&&s.aggressive?2:1)*this.hits(id)-(this.sEnemy.read&&s.last===c.pitch?3:0))}
- damagePreview(id){const c=cards[id];if(c.random)return `${this.damage(id,c.random[0])}~${this.damage(id,c.random[1])}`;const total=this.damage(id),hits=this.hits(id);return hits>1&&!(this.sEnemy.read&&this.s.last===c.pitch)?`${total/hits} × ${hits} = ${total}`:String(total)}
- play(uid){if(!this.canPlay(uid))return false;const s=this.s,index=s.hand.findIndex(x=>x.uid===uid),card=s.hand[index],c=cards[card.id],id=card.id;const combo=!!c.pitch&&!!s.last&&s.last!==c.pitch,base=c.random?c.random[0]+Math.floor(this.random()*(c.random[1]-c.random[0]+1)):c.damage,damage=this.damage(id,base),hits=this.hits(id),block=this.blockPreview(id);s.energy-=this.cost(c,uid);delete s.discounts[uid];s.hand.splice(index,1);
+ damage(id,base){return Math.max(0,this.rawDamage(id,base)-this.s.enemyShield)}
+ strike(id,base){
+ const s=this.s,raw=this.rawDamage(id,base),blocked=Math.min(raw,s.enemyShield),damage=raw-blocked;
+ s.enemyShield-=blocked;const actual=Math.min(s.enemy,damage);s.enemy-=actual;return {damage,actual,blocked}
+ }
+ damagePreview(id){const c=cards[id];if(c.random){const lo=this.damage(id,c.random[0]),hi=this.damage(id,c.random[1]);return lo===hi&&this.s.enemyShield?String(lo):`${lo}~${hi}`}
+ const total=this.damage(id),hits=this.hits(id);return hits>1&&!this.s.enemyShield&&!(this.sEnemy.read&&this.s.last===c.pitch)?`${total/hits} × ${hits} = ${total}`:String(total)}
+ play(uid){if(!this.canPlay(uid))return false;const s=this.s,index=s.hand.findIndex(x=>x.uid===uid),card=s.hand[index],c=cards[card.id],id=card.id;const combo=!!c.pitch&&!!s.last&&s.last!==c.pitch,base=c.random?c.random[0]+Math.floor(this.random()*(c.random[1]-c.random[0]+1)):c.damage,hits=this.hits(id),block=this.blockPreview(id);s.energy-=this.cost(c,uid);delete s.discounts[uid];s.hand.splice(index,1);
+ const {damage,actual,blocked}=this.strike(id,base);const blockedNote=blocked?` / 상대 수비 ${blocked} 소모`:'';
  // Resolve first, then discard. Draw effects cannot redraw their own resolving card.
  if(c.pitch&&s.clutch){s.shield/=2;s.clutch=false}
  s.shield+=block;
@@ -41,14 +48,14 @@ class Game {
  if(combo&&!s.comboUsed){if(this.has('analysis'))this.draw(1);s.comboUsed=true}
  if(c.pitch==='패스트볼'){s.fastCount++;s.aggressive=false}if(!s.usedPitches.includes(c.pitch))s.usedPitches.push(c.pitch);
  if(this.has('notebook')&&!s.notebookUsed&&s.usedPitches.length>=3){s.energy++;s.notebookUsed=true}
- const actual=Math.min(s.enemy,damage);s.last=c.pitch;s.enemy=Math.max(0,s.enemy-damage);s.pitchCount++;s.nextPitchBonus=0;if(id==='fork')this.heal(actual);s.message=`${c.name}${combo?' · 구종 연계':''} — 피해 ${hits>1?`합계 ${damage}`:damage}${id==='fork'?` / 회복 ${actual}`:''}`;
+ s.last=c.pitch;s.pitchCount++;s.nextPitchBonus=0;if(id==='fork')this.heal(actual);s.message=`${c.name}${combo?' · 구종 연계':''} — 피해 ${hits>1?`합계 ${damage}`:damage}${id==='fork'?` / 회복 ${actual}`:''}${blockedNote}`;
  }else s.message=`${c.name} 사용`;
  if(id==='organize')s.retain=true;if(id==='doubleplay')s.doubleReady=true;if(id==='power')s.power+=4;if(id==='tempo')s.tempo=true;
  if(id==='aggressive'){s.aggressive=true;s.vulnerable=true}if(id==='clutch')s.clutch=true;if(id==='crisis')s.crisis++;
  if(id==='extreme')s.lockNext=true;if(id==='pickoff')s.nextPitchBonus+=3;if(id==='inside')s.enemyBonus+=2;
- if(id==='rest')this.heal(5);if(id==='moundVisit'){this.heal(4);s.visitDraw++}if(id==='strikeout'){s.enemy=Math.max(0,s.enemy-damage);s.message='삼구삼진 — 피해 '+damage}
+ if(id==='rest')this.heal(5);if(id==='moundVisit'){this.heal(4);s.visitDraw++}if(id==='strikeout'){s.message='삼구삼진 — 피해 '+damage+blockedNote}
  if(id==='signSwap'){s.phase='discount';s.selection=null;s.message='이번 턴 비용을 낮출 구종 카드를 고르세요.'}
- if(id==='brawl'){s.enemy=Math.max(0,s.enemy-damage);s.message=`밴치클리어링 — 구종 ${s.pitchCount}장 × 5 = 피해 ${damage}`}
+ if(id==='brawl'){s.message=`밴치클리어링 — 구종 ${s.pitchCount}장 × 5 · 피해 ${damage}${blockedNote}`}
  if(c.upgrade){s.phase='upgrade';s.selection={amount:c.upgrade+(this.has('practice')?1:0)};s.message='강화할 구종을 손패에서 선택하세요.'}
  if(id==='shake'){this.draw(2);if(s.hand.length){s.phase='discard';s.selection={energy:0};s.message='버릴 카드 1장을 선택하세요.'}}
  if(id==='breathe'){s.phase='discard';s.selection={energy:1};s.message='버릴 카드 1장을 선택하면 행동력 1을 얻습니다.'}
@@ -68,7 +75,8 @@ class Game {
  if(!s.hp){s.phase='over';s.message='스태미나가 소진되어 강판되었습니다.';return true}
  const carry=(s.retain?s.shield:0)+(full&&this.has('textbook')?3:0),energy=s.crisis,double=damage===0&&s.doubleReady,defenseLocked=s.lockNext;
  const mitt=full&&this.has('mitt')&&!s.mittUsed;if(mitt)s.mittUsed=true;
- this.nextTurn({block:carry,energy,double,defenseLocked,drawBonus:s.visitDraw+(mitt?1:0)});s.message=`${a.name} — 스태미나 ${damage} 소모${full?' / 완전 방어':''}${double?' / 이번 턴 피해 2배':''}${trigger?' / 주장의 손목밴드 발동':''}`;return true}
+ s.enemyShield=a.block||0;
+ this.nextTurn({block:carry,energy,double,defenseLocked,drawBonus:s.visitDraw+(mitt?1:0)});s.message=`${a.name} — ${a.block?`상대 수비력 +${a.block} (이번 턴)`:`스태미나 ${damage} 소모`}${full?' / 완전 방어':''}${double?' / 이번 턴 피해 2배':''}${trigger?' / 주장의 손목밴드 발동':''}`;return true}
  heal(n){this.s.hp=Math.min(this.s.maxHp,this.s.hp+n)}
  acquire(id){if(!items[id]||this.has(id))return false;this.s.items.push(id);if(id==='band'){this.s.maxHp+=10;this.heal(10)}this.checkCaptain();return true}
  win(){const s=this.s;if(this.has('jacket'))this.heal(3);if(this.has('towel')&&[3,6].includes(s.batter+1))this.heal(4);if(s.school===schools.length-1&&s.batter===schools[s.school].batters.length-1){s.phase='won';s.message='마지막 아웃! 대회 우승';return}

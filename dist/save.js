@@ -14,7 +14,7 @@ function loadRun(storage){
    ![s.action,s.nextAction].every(v=>Number.isInteger(v)&&v>=0&&v<schools[s.school].batters[s.batter].pattern.length)||
    !s.discounts||typeof s.discounts!=='object'||Array.isArray(s.discounts)||!Object.entries(s.discounts).every(([k,v])=>/^\d+$/.test(k)&&n(v))||
    !Number.isSafeInteger(s.turn)||s.turn<1||![s.hp,s.maxHp,s.enemy,s.energy,s.shield,s.power,s.fastCount,s.defenseCount,s.pitchCount,s.nextPitchBonus,s.enemyBonus,s.crisis].every(n)||
-   s.hp>s.maxHp||s.maxHp<=0||typeof s.testing!=='boolean'||typeof s.message!=='string'||
+   (s.enemyShield!==undefined&&!n(s.enemyShield))||s.hp>s.maxHp||s.maxHp<=0||typeof s.testing!=='boolean'||typeof s.message!=='string'||
    (s.last!==null&&!pitchNames.has(s.last))||!Array.isArray(s.usedPitches)||!s.usedPitches.every(p=>pitchNames.has(p))||
    !s.buffs||typeof s.buffs!=='object'||Array.isArray(s.buffs)||!Object.entries(s.buffs).every(([p,v])=>pitchNames.has(p)&&n(v)))return null;
   const valid=(ids,catalogue)=>Array.isArray(ids)&&ids.every(id=>typeof id==='string'&&Object.hasOwn(catalogue,id));
@@ -31,7 +31,7 @@ function loadRun(storage){
   if(s.phase==='discount'&&!s.hand.some(c=>cards[c.id].pitch))return null;
   if(s.phase==='upgrade'&&(!s.hand.some(c=>cards[c.id].pitch)||!n(s.selection?.amount)))return null;
   const game=Object.create(Game.prototype);
-  game.s=s;game.serial=raw.serial;
+  s.enemyShield??=0;game.s=s;game.serial=raw.serial;
   return game;
  }catch{return null}
 }

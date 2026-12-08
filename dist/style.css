@@ -33,3 +33,7 @@ canvas{object-fit:fill}@media(min-width:901px) and (max-height:919px){header{hei
  header .route{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0;padding-top:6px;border-top:1px solid #33434b;order:4;letter-spacing:1px}
  header #route{margin:0;gap:5px}header .node{width:20px;height:4px}
 }
+.enemy-shield{display:flex;justify-content:space-between;gap:5px;color:#b9cbd0;font-size:11px;margin-top:8px}
+.enemy-shield b{color:#d6e5e7;font-variant-numeric:tabular-nums}
+.enemy-shield.active{color:#a3e3f7;font-weight:700}
+.enemy-shield.active b{color:#a3e3f7}

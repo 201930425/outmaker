@@ -4,8 +4,8 @@ let game=restoredGame||new Game(),flashTimer,restoredNotice=!!restoredGame;
 const typeName={pitch:'구종',defense:'수비',tactic:'전술'};
 const icons={pitch:'━━●',defense:'▰ ◇ ▰',tactic:'↶ ◇ ↷'};
 function flash(t){$('announce').textContent=t;$('announce').classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>$('announce').classList.remove('show'),1300)}
-function cardHTML(id,live=false,uid){const c=cards[id];return `<small>${typeName[c.type]}${c.pitch?' / '+c.pitch:''}${c.exhaust?' / 소멸':''}</small><span class="cost">${live?game.cost(c,uid):c.cost}</span><h3>${c.name}</h3><div class="art">${icons[c.type]}</div><p>${c.text}</p>${live&&(c.pitch||['brawl','strikeout'].includes(id))?`<b class="damage-preview">현재 피해 ${game.damagePreview(id)}</b>`:''}`}
-function actionText(a){return a.hit?(a.count>1?`${a.hit} × ${a.count} 피해`:`${a.hit} 피해`):'공격 없음'}
+function cardHTML(id,live=false,uid){const c=cards[id];return `<small>${typeName[c.type]}${c.pitch?' / '+c.pitch:''}${c.exhaust?' / 소멸':''}</small><span class="cost">${live?game.cost(c,uid):c.cost}</span><h3>${c.name}</h3><div class="art">${icons[c.type]}</div><p>${c.text}</p>${live&&(c.pitch||['brawl','strikeout'].includes(id))?`<b class="damage-preview">현재 피해 ${game.damagePreview(id)}${game.s.enemyShield?' (상대 수비 반영)':''}</b>`:''}`}
+function actionText(a){return a.block?`공격 없음 · 다음 턴 상대 수비 +${a.block}`:a.hit?(a.count>1?`${a.hit} × ${a.count} 피해`:`${a.hit} 피해`):'공격 없음'}
 function currentActionText(a){return a.firstHit===a.hit?actionText(a):a.count>1?`첫 타격 ${a.firstHit} + ${a.hit} × ${a.count-1} 피해`:`${a.firstHit} 피해 · 유인구`}
 function patternGuide(){
  show(`<span class="eyebrow">BATTER SCOUTING</span><h2>타자 유형별 패턴 목록</h2><p>같은 행동은 연속으로 뽑히지 않습니다. 준비가 예고한 강공은 다음 턴에 확정됩니다. 이번 턴 예고는 카드 선택이나 새로고침으로 바뀌지 않습니다.</p><div class="pattern-grid">${Object.values(batterTypes).map(({label,moves})=>`<section><h3>${label}</h3><ul>${moves.map(a=>`<li>${a.name} · ${actionText(a)}${a.onlyFirst?' (첫 턴)':a.followOnly?' (준비 후)':a.follow!==undefined?' → '+moves[a.follow].name:''}</li>`).join('')}</ul></section>`).join('')}</div><button class="action" id="close">닫기</button>`);
@@ -18,6 +18,7 @@ function render(){const s=game.s,e=game.sEnemy,a=game.intent();
  $('stageTitle').textContent=`${schools[s.school].name} · ${s.batter+1} / ${schools[s.school].batters.length} 타자`;
  $('enemyTag').textContent=`${s.batter===schools[s.school].batters.length-1?'간판 타자':'상대 타자'} · ${batterTypes[e.type].label} / 학교 ${s.school+1}`;
  $('enemyName').textContent=e.name;$('enemyText').textContent=`${s.enemy} / ${e.hp}`;$('enemyBar').style.width=s.enemy/e.hp*100+'%';
+ $('enemyShield').textContent=s.enemyShield;$('enemyShieldRow').classList.toggle('active',s.enemyShield>0);
  $('intent').textContent=`${a.name} · ${currentActionText(a)}`;
  $('readNote').textContent=e.read?'같은 구종 연속 사용 시 해당 카드 피해 -3.':'';
  const next=game.nextIntent();
@@ -26,7 +27,7 @@ function render(){const s=game.s,e=game.sEnemy,a=game.intent();
  const forecast=$('forecast');forecast.hidden=s.phase!=='play';
  if(!forecast.hidden){const f=game.incoming();const loss=s.hp-f.hp;
   forecast.dataset.tone=f.hp===0?'out':loss?'risk':'safe';
-  forecast.textContent=!a.hit?'지금 턴 종료 · 공격 없음':f.hp===0?`지금 턴 종료 · 스태미나 -${loss} · 강판`:loss?`지금 턴 종료 · 스태미나 -${loss}`:'지금 턴 종료 · 완전 방어';
+  forecast.textContent=a.block?`지금 턴 종료 · 상대 수비력 +${a.block}`:!a.hit?'지금 턴 종료 · 공격 없음':f.hp===0?`지금 턴 종료 · 스태미나 -${loss} · 강판`:loss?`지금 턴 종료 · 스태미나 -${loss}`:'지금 턴 종료 · 완전 방어';
   if(f.trigger)forecast.textContent+=' · 손목밴드 발동';
  }
  $('energy').textContent=s.energy;$('shield').textContent=s.shield;$('last').textContent=s.last||'없음';
@@ -76,7 +77,7 @@ function catalog(tab='cards'){
 $('end').onclick=()=>{if(game.endTurn()){render();phaseDialog()}};
 $('restart').onclick=()=>{show('<h2>새 도전을 시작할까요?</h2><p>현재 도전의 덱과 아이템이 초기화됩니다.</p><button class="action" id="confirm">새 도전 시작</button><button class="action" id="close">취소</button>');$('confirm').onclick=start;closeButton()};
 $('drawPile').onclick=()=>pile('draw','뽑을 카드 — 이름순');$('discardPile').onclick=()=>pile('discard','버린 카드');$('catalog').onclick=()=>catalog();
-$('help').onclick=()=>{show('<h2>아웃메이커 전투 안내</h2><p>행동력 3으로 손패 5장을 사용합니다. 타자의 공략치를 0으로 만들면 승리합니다.<br><br>턴 종료 시 상대가 예고한 행동을 합니다. 수비로 막지 못한 만큼 스태미나가 줄고, 0이면 탈락합니다. 준비 행동은 완전 방어 아이템을 발동시키지 않습니다. 6-4-3은 피해를 받지 않으면 발동합니다.<br><br>직전 구종은 턴이 바뀌어도 유지됩니다. 패스트볼로 분류된 카드는 모두 같은 구종입니다.<br><br>학교마다 타자 9명, 총 3개 학교를 돌파하면 우승입니다. 타자마다 패턴 목록에서 행동을 뽑고, 이번 턴 행동은 미리 표시됩니다. 각 학교 3·6번 타자 뒤 더그아웃에서 덱 정리 또는 스태미나 6 회복을 선택합니다. 학교 클리어 시 스태미나 15 회복과 아이템 보상을 얻습니다.<br><br>도감에서 모든 카드와 아이템을 직접 추가해 시험할 수 있습니다. 같은 시드에서 같은 선택을 하면 패턴과 보상이 재현됩니다. 진행 상황은 이 브라우저에서 자동 저장되고, 다시 열면 이어집니다. 다른 기기와 동기화되지 않습니다.</p><button class="action" id="patternGuide">타자 패턴 목록</button><button class="action" id="close">닫기</button>');$('patternGuide').onclick=patternGuide;closeButton()};
+$('help').onclick=()=>{show('<h2>아웃메이커 전투 안내</h2><p>행동력 3으로 손패 5장을 사용합니다. 타자의 공략치를 0으로 만들면 승리합니다.<br><br>턴 종료 시 상대가 예고한 행동을 합니다. 수비로 막지 못한 만큼 스태미나가 줄고, 0이면 탈락합니다. 준비 행동은 완전 방어 아이템을 발동시키지 않습니다. 6-4-3은 피해를 받지 않으면 발동합니다.<br><br>직전 구종은 턴이 바뀌어도 유지됩니다. 패스트볼로 분류된 카드는 모두 같은 구종입니다.<br><br>학교마다 타자 9명, 총 3개 학교를 돌파하면 우승입니다. 타자마다 패턴 목록에서 행동을 뽑고, 이번 턴 행동은 미리 표시됩니다. 번트는 공격 대신 상대가 다음 턴에만 쓸 수비력을 얻는 행동입니다. 상대 수비력부터 줄고, 남은 피해가 공략치에 들어갑니다. 각 학교 3·6번 타자 뒤 더그아웃에서 덱 정리 또는 스태미나 6 회복을 선택합니다. 학교 클리어 시 스태미나 15 회복과 아이템 보상을 얻습니다.<br><br>도감에서 모든 카드와 아이템을 직접 추가해 시험할 수 있습니다. 같은 시드에서 같은 선택을 하면 패턴과 보상이 재현됩니다. 진행 상황은 이 브라우저에서 자동 저장되고, 다시 열면 이어집니다. 다른 기기와 동기화되지 않습니다.</p><button class="action" id="patternGuide">타자 패턴 목록</button><button class="action" id="close">닫기</button>');$('patternGuide').onclick=patternGuide;closeButton()};
 $('modal').addEventListener('cancel',e=>{if(['startItem','reward','dugout','brush','itemReward','over','won'].includes(game.s.phase))e.preventDefault()});
 render();phaseDialog();
 
