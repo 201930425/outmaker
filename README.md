@@ -24,5 +24,3 @@ node check-rules.cjs
 - `docs/balance/`: 카드·아이템 기획 엑셀과 타자 패턴을 추가한 확장본입니다.
 - `tools/spreadsheets/`: 기획 엑셀 생성 및 업데이트 스크립트입니다. 별도 `@oai/artifact-tool` 환경이 필요하며 게임 실행에는 사용하지 않습니다. 실행 결과는 `docs/balance/`에 저장됩니다.
 - `.openai/hosting.json`: 기존 정적 호스팅 연결 설정입니다.
-
-기존 로컬 Git 이력은 유지되어 있으며 원격 저장소는 아직 설정되지 않았습니다.
