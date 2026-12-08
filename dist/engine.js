@@ -60,11 +60,12 @@ class Game {
  if(c.type==='defense')s.defenseCount++;
  if(c.pitch){if(combo&&c.pitch!=='패스트볼'&&this.has('tape'))s.tapeUsed=true;if(id==='curve'&&combo)this.draw(c.drawCards);
  if(id==='bait'&&combo)s.foeWeak=c.hitReduction;if(id==='echoCurve')s.echoNext=true;s.echoReady=false;s.firstPitch=true;
- if(combo&&!s.comboUsed){if(this.has('analysis'))this.draw(1);s.comboUsed=true}
+ const timerTriggered=combo&&!s.comboUsed&&this.has('timer');
+ if(combo&&!s.comboUsed){if(this.has('analysis'))this.draw(1);if(timerTriggered)s.energy++;s.comboUsed=true}
  if(c.pitch==='패스트볼'){s.fastCount++;s.aggressive=false}if(!s.usedPitches.includes(c.pitch))s.usedPitches.push(c.pitch);
  if(this.has('notebook')&&!s.notebookUsed&&s.usedPitches.length>=3){s.energy++;s.notebookUsed=true}
  s.last=c.pitch;s.pitchCount++;s.nextPitchBonus=0;const healed=id==='fork'?actual:id==='eclipseFork'&&this.magicActive(id)?Math.min(c.healCap,actual):0;
- const beforeHeal=s.hp;if(healed)this.heal(healed);const recovery=s.hp-beforeHeal;s.message=`${c.name}${combo?' · 구종 연계':''} — 피해 ${hits>1?`합계 ${damage}`:damage}${recovery?` / 회복 ${recovery}`:''}${blockedNote}`;
+ const beforeHeal=s.hp;if(healed)this.heal(healed);const recovery=s.hp-beforeHeal;s.message=`${c.name}${combo?' · 구종 연계':''} — 피해 ${hits>1?`합계 ${damage}`:damage}${recovery?` / 회복 ${recovery}`:''}${blockedNote}${timerTriggered?' / 피치 타이머 · 행동력 +1':''}`;
  }else s.message=`${c.name} 사용`;
  if(id==='organize')s.retain=true;if(id==='doubleplay')s.doubleReady=true;if(id==='power')s.power+=c.bonusDamage;if(id==='tempo')s.tempo=true;
  if(id==='aggressive'){s.aggressive=true;s.vulnerable=true}if(id==='clutch')s.clutch=true;if(id==='crisis')s.crisis+=c.nextEnergy;

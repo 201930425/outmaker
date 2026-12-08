@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>아웃메이커 | OUTMAKER</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="diamond.css"><link rel="stylesheet" href="broadcast.css"></head>
-<body><main class="diamond diamond-c">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>아웃메이커 | OUTMAKER</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="diamond.css"><link rel="stylesheet" href="broadcast.css"><link rel="stylesheet" href="home.css"></head>
+<body><section id="homeScreen" hidden></section><main class="diamond diamond-c" id="gameScreen" hidden>
 <header class="scoreboard">
-  <a class="brand" href="./"><small><i class="checkers" aria-hidden="true"></i> DIAMOND CLUB</small>OUT<span>MAKER</span></a>
+  <a class="brand" id="homeBrand" href="#"><small><i class="checkers" aria-hidden="true"></i> DIAMOND CLUB</small>OUT<span>MAKER</span></a>
   <div class="score-core" aria-label="경기 전광판">
     <div class="score-cell score-stage"><span class="score-kicker">대회 진행</span><b id="scoreRound"></b><div id="route" aria-hidden="true"></div></div>
     <div class="score-cell score-school"><span class="score-kicker">상대 학교</span><b id="scoreOpponent"></b></div>
@@ -10,7 +10,7 @@
     <div class="score-cell score-turn"><span class="score-kicker">현재 턴</span><b id="turn">1</b></div>
     <span id="stageTitle" class="sr-only"></span>
   </div>
-  <nav class="score-tools" aria-label="경기 메뉴"><button class="quiet" id="bracket">대진표</button><button class="quiet" id="catalog">도감</button><button class="quiet" id="restart">새 도전</button><button class="quiet" id="help" aria-label="플레이 방법">?</button></nav>
+  <nav class="score-tools" aria-label="경기 메뉴"><button class="quiet" id="bracket">대진표</button><button class="quiet" id="catalog">도감</button><button class="quiet" id="restart">메인</button><button class="quiet" id="help" aria-label="플레이 방법">?</button></nav>
 </header>
 <section class="arena" aria-label="전투">
   <img id="stadiumArt" src="stadium/diamond-club.webp" alt="" fetchpriority="high" draggable="false">
@@ -43,4 +43,4 @@
   </div>
 </section>
 </main><dialog id="modal"><div id="modalBody"></div></dialog>
-<script src="card-tuning.js"></script><script src="content.js"></script><script src="engine.js"></script><script src="save.js"></script><script src="ui.js"></script><script src="field.js"></script></body></html>
+<script src="card-tuning.js"></script><script src="content.js"></script><script src="engine.js"></script><script src="save.js"></script><script src="home.js"></script><script src="ui.js"></script><script src="field.js"></script></body></html>

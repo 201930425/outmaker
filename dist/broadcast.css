@@ -94,3 +94,13 @@
  .diamond-c #hand{--hand-card-height:clamp(214px,calc(112px + 28vw),275px);grid-template-columns:repeat(2,minmax(0,1fr))}
  .diamond-c #hand .card{width:100%}
 }
+
+/* Reusable item art: the actual mechanics are still text driven. */
+#gameScreen[hidden],#homeScreen[hidden]{display:none!important}
+.item-portrait{display:block;width:min(100%,114px);aspect-ratio:1;object-fit:contain;background:#152942;border:1px solid #c8aa775c;border-radius:4px;margin:0 0 9px;image-rendering:pixelated}
+.item-choice .item-portrait{width:min(100%,104px)}
+.item-detail{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:15px}
+.item-detail .item-portrait{width:88px;margin:0}
+.gear-rail .item-chip{display:inline-flex;align-items:center;gap:4px}
+.item-mini{display:inline-block;width:21px;height:21px;border-radius:2px;object-fit:contain;image-rendering:pixelated}
+@media(max-width:690px){.item-mini{width:15px;height:15px}.item-detail .item-portrait{width:65px}}

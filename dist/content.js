@@ -105,6 +105,7 @@ const items = {
  rosin:{name:'로진백',build:'강속구',text:'매 턴 첫 패스트볼의 비용 -1. 최소 0.'},
  gun:{name:'스피드건',build:'강속구',text:'매 턴 세 번째 패스트볼의 피해 +8.'},
  analysis:{name:'전력분석 노트',build:'연계',text:'매 턴 첫 구종 연계 시 카드 1장 뽑기.'},
+ timer:{name:'피치 타이머',build:'연계',text:'매 턴 첫 구종 연계 시 행동력 +1.'},
  sign:{name:'포수의 사인표',build:'연계',text:'구종 연계 공격의 피해 +2.'},
  notebook:{name:'배합 수첩',build:'연계',text:'매 턴 서로 다른 구종 3종 사용 시 행동력 +1. 턴당 1회.'},
  gold:{name:'골든 글러브',build:'수비',text:'매 턴 첫 수비 카드의 수비력 +2.'},

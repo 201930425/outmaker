@@ -1,0 +1,50 @@
+/* Independent Diamond Club title screen. */
+#homeScreen{--home-ink:#0d1a2e;--home-cream:#fff0cb;--home-gold:#f6d291;--home-rust:#a43436;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-height:100svh;max-width:1920px;margin:0 auto;overflow:hidden;background:#192b40;color:var(--home-cream);font-family:system-ui,'Noto Sans KR',sans-serif}
+#homeScreen[hidden]{display:none}
+.home-stadium,.home-shade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.home-stadium{object-fit:cover;object-position:57% 50%;z-index:-2}
+.home-shade{z-index:-1;background:linear-gradient(90deg,#0a1529 0%,#0a1529f5 22%,#0e1b30ba 39%,#14203936 64%,#0e192c08 100%),linear-gradient(0deg,#081422e8 0%,transparent 22%,transparent 81%,#0814227a 100%)}
+#homeScreen .home-header{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:9px 20px;min-height:0;height:auto;padding:19px clamp(25px,5vw,80px) 15px;color:var(--home-cream);background:#101d33a8;border:0;border-bottom:1px solid #fff0cc56;letter-spacing:.17em}
+.home-edition,.home-season{font-weight:850;font-size:clamp(9px,1vw,12px)}
+.home-edition{display:inline-flex;align-items:center;gap:8px}
+.home-edition i{width:23px;height:12px;display:inline-block;background:conic-gradient(#efc77d 25%,#243856 0 50%,#efc77d 0 75%,#243856 0) 0 0/10px 10px;transform:skew(-14deg)}
+.home-season{color:#cbd7e2}
+.home-content{width:min(100%,600px);padding:0 24px;margin-left:clamp(12px,5vw,92px)}
+.home-kicker{color:var(--home-gold);letter-spacing:.17em;font-size:clamp(11px,1.1vw,15px);font-weight:850}
+#homeTitle{display:table;position:relative;margin:8px 0 15px;padding:0 9px 8px 0;text-shadow:3px 4px #0c1831;font-weight:950;font-style:italic;font-size:clamp(50px,7.3vw,114px);line-height:1;letter-spacing:-.078em;color:#fff1ce}
+#homeTitle span{color:#efc883}
+#homeTitle::after{content:'';position:absolute;height:5px;width:97%;bottom:0;left:0;background:linear-gradient(90deg,#bd4743,#e97d64 75%,transparent 75%);transform:skew(-24deg);box-shadow:0 2px #381d32}
+.home-tagline{font-size:clamp(16px,2vw,26px);font-weight:850;letter-spacing:-.025em;margin:0 0 9px}
+.home-description{font-size:clamp(12px,1.24vw,16px);font-weight:550;line-height:1.6;margin:0 0 20px;color:#e4dfd1;text-shadow:0 1px #0b1a30}
+.home-menu{width:min(100%,345px);display:grid;gap:8px}
+.home-menu button{font:inherit;cursor:pointer;min-height:43px;text-align:left;font-weight:820;position:relative}
+.home-main-action{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(105deg,#b54242,#802830);color:var(--home-cream);box-shadow:3px 4px #0c162b80;border:1px solid #f7ddae;border-left:5px solid #f0c382;padding:6px 12px;font-size:17px}
+.home-main-action:not(:disabled):hover{background:linear-gradient(105deg,#cf504c,#9e343b)}
+.home-main-action.home-continue{background:linear-gradient(105deg,#2b4665,#192b46);border-color:#bab6a2}
+.home-main-action.home-continue:not(:disabled):hover{background:linear-gradient(105deg,#3d5f7c,#243f60)}
+.home-main-action:disabled{background:#1d2d42;color:#b4bfc8;border-color:#63768a;cursor:not-allowed;box-shadow:none;opacity:1}
+.home-chevron{font-size:25px;line-height:.8;color:#f5d299}
+.home-main-action:disabled .home-chevron{color:#8795a6}
+.home-save{margin:-2px 0 3px;min-height:16px;font-size:11px;font-weight:650;color:#ced8df}
+.home-save[data-saved="true"]{color:#f4d89e}
+.home-secondary{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.home-secondary button{min-height:39px;font-size:12px;white-space:nowrap;text-align:center;color:#f9e6ba;background:#192d47dd;border:1px solid #a8a68a;padding:4px 6px}
+.home-secondary button:hover{background:#2b4665}
+.home-menu button:focus-visible{outline:2px solid #ffedb0;outline-offset:3px}
+#homeScreen .home-footer{display:flex;align-items:center;justify-content:flex-start;gap:0;-webkit-text-size-adjust:100%;color:#ead5aa;padding:9px clamp(25px,5vw,80px);background:#101d3394;border-top:1px solid #fff0cc56;letter-spacing:.08em;font-size:10px;font-weight:760}
+.home-footer span+span{border-left:1px solid #b2ab96a5;margin-left:13px;padding-left:13px}
+.home-footer b{font-size:13px;color:#fff0c7}
+@media(min-width:691px) and (max-height:700px){#homeScreen{gap:10px}.home-content{padding-block:5px}.home-description{margin-bottom:10px}#homeTitle{font-size:clamp(50px,7vw,82px)}}
+@media(max-width:690px){
+ #homeScreen{gap:0;min-height:100svh}
+ #homeScreen .home-header{padding:12px 15px 10px}
+ .home-header .home-season{font-size:8px;letter-spacing:.09em}
+ .home-stadium{height:58%;object-position:60% 47%}
+ .home-shade{background:linear-gradient(0deg,#101d33 37%,#101d33 46%,#101d33bc 59%,#101d3320 80%,#101d336e 100%)}
+ .home-content{margin:0 auto;width:min(100%,460px);padding:clamp(135px,26vh,239px) 17px 23px}
+ #homeTitle{font-size:clamp(46px,13.2vw,78px);margin:6px 0 10px}
+ #homeTitle::after{height:4px}
+ .home-kicker{font-size:10px}.home-tagline{margin-bottom:6px}
+ .home-description{margin-bottom:13px}.home-menu{width:100%}
+ #homeScreen .home-footer{padding:7px 15px;font-size:9px}
+}

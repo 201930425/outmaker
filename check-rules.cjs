@@ -6,7 +6,7 @@ const context=vm.createContext({console,assert,fixedOldPatterns});vm.runInContex
 let g;function setup(ids=[],itemIds=[]){g=new Game(0);Object.defineProperty(g,'sEnemy',{get:()=>g.school.batters[g.s.batter]||g.school.batters[0]});g.s.phase='play';g.s.choices=[];g.s.enemy=10000;g.s.hand=ids.map(id=>g.instance(id));g.s.draw=[];g.s.discard=[];g.s.energy=30;g.intent=()=>{const row=fixedOldPatterns[g.s.batter], [raw,count=1]=row[(g.s.turn-1)%row.length],hit=raw?raw+g.s.enemyBonus:0;return {name:'fixture',hit,firstHit:Math.max(0,hit-g.s.foeWeak),count}};for(const id of itemIds)g.acquire(id);return g}
 function use(id){const c=g.s.hand.find(c=>c.id===id);assert.ok(c,'missing '+id);assert.ok(g.play(c.uid),'unplayable '+id)}
 function damage(id){const before=g.s.enemy;use(id);return before-g.s.enemy}
-assert.equal(Object.keys(cards).length,44);assert.equal(Object.keys(items).length,18);assert.equal(new Game().s.deck.length,10);
+assert.equal(Object.keys(cards).length,44);assert.equal(Object.keys(items).length,19);assert.equal(new Game().s.deck.length,10);
 setup(['fast','two','repeat']);assert.equal(damage('fast'),6);assert.equal(damage('two'),14);assert.equal(damage('repeat'),10);assert.equal(g.s.last,'패스트볼');g.endTurn();assert.equal(g.s.last,'패스트볼');
 setup(['slider','fast','slider','change','curve','sinker','guard','splitter']);assert.equal(damage('slider'),5);use('fast');assert.equal(damage('slider'),10);use('change');assert.equal(g.s.shield,5);g.s.draw=[g.instance('fast')];use('curve');assert.ok(g.s.hand.some(c=>c.id==='fast'));use('sinker');assert.equal(g.s.shield,9);use('guard');assert.equal(damage('splitter'),18);
 setup(['doubleplay']);use('doubleplay');g.endTurn();assert.ok(g.s.turnDouble);g.s.hand=[g.instance('fast')];assert.equal(g.damage('fast'),12);g.endTurn();assert.ok(!g.s.turnDouble);
@@ -28,6 +28,15 @@ setup(['crisis','guard']);use('crisis');use('guard');g.endTurn();assert.equal(g.
 setup(['strong','clutch','splitter']);use('strong');use('clutch');assert.equal(damage('splitter'),26);assert.equal(g.s.shield,4);
 setup(['fast','two','repeat','fast'],['weight','gun']);assert.equal(damage('fast'),8);assert.equal(damage('two'),16);assert.equal(damage('repeat'),30);assert.equal(damage('fast'),8);
 setup(['fast','slider','curve','change'],['analysis','sign','notebook']);g.s.draw=[g.instance('guard'),g.instance('guard')];use('fast');const size=g.s.hand.length;assert.equal(damage('slider'),12);assert.equal(g.s.hand.length,size);const energy=g.s.energy;use('curve');assert.equal(g.s.energy,energy);assert.equal(g.s.draw.length,0);use('change');assert.equal(g.s.energy,energy-1);
+setup(['fast','fast','slider','change'],['timer','analysis']);
+g.s.draw=[g.instance('guard'),g.instance('guard')];
+use('fast');assert.equal(g.s.energy,29);assert.equal(g.s.comboUsed,false);
+use('fast');assert.equal(g.s.energy,28);assert.equal(g.s.comboUsed,false);assert.equal(g.s.draw.length,2);
+use('slider');assert.equal(g.s.energy,28);assert.equal(g.s.comboUsed,true);assert.equal(g.s.draw.length,1);assert.match(g.s.message,/피치 타이머/);
+use('change');assert.equal(g.s.energy,27);assert.equal(g.s.draw.length,1);assert.doesNotMatch(g.s.message,/피치 타이머/);
+g.endTurn();assert.equal(g.s.last,'체인지업');assert.equal(g.s.comboUsed,false);
+g.s.hand=[g.instance('fast')];g.s.draw=[g.instance('guard')];
+use('fast');assert.equal(g.s.energy,3);assert.equal(g.s.comboUsed,true);assert.equal(g.s.draw.length,0);
 setup(['guard','guard'],['gold','textbook']);use('guard');assert.equal(g.s.shield,7);use('guard');assert.equal(g.s.shield,12);g.endTurn();assert.equal(g.s.shield,3);
 setup([],['band']);assert.equal(g.s.maxHp,70);assert.equal(g.s.hp,70);assert.equal(g.acquire('band'),false);
 setup(['fast'],['jacket']);g.s.hp=59;g.s.enemy=6;use('fast');assert.equal(g.s.hp,60);assert.equal(g.s.phase,'reward');
@@ -140,5 +149,5 @@ const offered=new Set();let regular=0;
  if(magic){regular++;assert.ok(test.reward(magic));assert.ok(test.s.deck.includes(magic));assert.equal(test.s.school,0);assert.equal(test.s.batter,1);}
  }
  assert.equal(offered.size,6);assert.ok(regular>100&&regular<500);
- console.log('PASS: 44 cards, 18 items, legacy combat, six magic effects all six in regular rewards, all 8 routes, 18 batters, 3 dugouts, scaled actions and six bosses');
+ console.log('PASS: 44 cards, 19 items, legacy combat, six magic effects all six in regular rewards, all 8 routes, 18 batters, 3 dugouts, scaled actions and six bosses');
 `,context);
