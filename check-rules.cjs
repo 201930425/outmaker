@@ -75,7 +75,18 @@ setup();assert.ok(g.testCard('two'));assert.equal(g.s.deck.length,11);assert.ok(
 for(const id of Object.keys(cards)){setup([id,'fast','guard']);if(id==='strikeout')g.s.usedPitches=['패스트볼','커브'];if(id==='moundVisit')g.s.batter=1;use(id);if(g.s.phase==='discount')g.choose(g.s.hand.find(x=>cards[x.id].pitch).uid);if(g.s.phase==='upgrade')g.choose(g.s.hand.find(x=>cards[x.id].pitch).uid);if(g.s.phase==='discard')g.choose(g.s.hand[0].uid);assert.equal(g.s.phase,'play',id);assert.ok([...g.s.discard,...g.s.exile].some(c=>c.id===id),id)}
 // Starting item cannot be skipped, spoofed, or claimed twice.
 for(let i=0;i<30;i++){const run=new Game();assert.equal(run.s.phase,'bracket');assert.ok(run.begin());assert.equal(run.s.phase,'startItem');assert.equal(run.s.choices.length,2);assert.equal(new Set(run.s.choices).size,2);assert.equal(run.endTurn(),false);assert.equal(run.play(run.s.hand[0].uid),false);assert.equal(run.startItem('invalid'),false);const id=run.s.choices[0];assert.ok(run.startItem(id));assert.deepEqual(run.s.items,[id]);assert.equal(run.s.phase,'play');assert.equal(run.s.turn,1);assert.equal(run.s.testing,false);assert.equal(run.startItem(id),false);}
-const startBand=new Game();startBand.begin();startBand.s.choices=['band','weight'];startBand.startItem('band');assert.equal(startBand.s.maxHp,70);assert.equal(startBand.s.hp,70);
+const excludedStarters=['brush','band','jacket','towel'], starterOffers=new Set(), schoolOffers=new Set();
+let choseBand=false;
+for(const seed of [...Array.from({length:512},(_,i)=>i),2147483648,4294967295]){
+ const run=new Game(seed), picks=[...run.s.choices];assert.equal(picks.length,2);assert.equal(new Set(picks).size,2);
+ assert.deepEqual(picks,new Game(seed).s.choices);assert.ok(run.begin());assert.deepEqual(picks,run.s.choices);
+ for(const id of excludedStarters){assert.ok(!picks.includes(id),seed+': '+id);assert.equal(run.startItem(id),false);}
+ picks.forEach(id=>starterOffers.add(id));assert.ok(run.startItem(picks[0]));run.schoolReward();run.s.choices.forEach(id=>schoolOffers.add(id));
+ if(!choseBand&&run.s.choices.includes('band')){assert.ok(run.itemReward('band'));assert.equal(run.s.maxHp,70);assert.equal(run.s.hp,70);choseBand=true;}
+}
+assert.deepEqual([...starterOffers].sort(),Object.keys(items).filter(id=>!excludedStarters.includes(id)).sort());
+for(const id of excludedStarters){assert.ok(Object.hasOwn(items,id));assert.ok(schoolOffers.has(id),id);}
+assert.ok(starterOffers.has('captain'));assert.ok(choseBand);
 setup(['crisis']);use('crisis');g.endTurn();assert.equal(g.s.hp,55);assert.equal(g.s.energy,4);
 setup(['extreme']);use('extreme');assert.equal(g.s.shield,30);g.endTurn();g.s.hand=['guard','pickoff','crisis'].map(id=>g.instance(id));assert.equal(g.canPlay(g.s.hand[0].uid),false);assert.equal(g.canPlay(g.s.hand[1].uid),false);assert.equal(g.canPlay(g.s.hand[2].uid),true);g.endTurn();g.s.hand=[g.instance('guard')];assert.equal(g.canPlay(g.s.hand[0].uid),true);
 setup(['fast','repeat','brawl']);use('fast');use('repeat');assert.equal(g.s.pitchCount,2);assert.equal(damage('brawl'),10);g.endTurn();assert.equal(g.s.pitchCount,0);

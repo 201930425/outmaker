@@ -16,10 +16,9 @@
   <img id="stadiumArt" src="stadium/diamond-club.webp" alt="" fetchpriority="high" draggable="false">
   <canvas id="field" width="640" height="280" aria-label="투구 애니메이션"></canvas>
   <div class="field-label"><span class="badge" id="badge">3라운드 · 18타자</span></div>
-  <aside class="combat-meters" aria-label="스태미나와 타자 공략치">
+  <aside class="combat-meters" aria-label="투수 스태미나와 수비력">
     <div class="meter"><div class="label"><span><i aria-hidden="true">ϟ</i> 스태미나</span><b id="hpText"></b></div><div class="bar"><i id="hpBar"></i></div></div>
-    <div class="meter"><div class="label"><span><i aria-hidden="true">◎</i> 공략치</span><b id="enemyText"></b></div><div class="bar enemy-meter"><i id="enemyBar"></i></div></div>
-    <div class="guard-line"><span>내 수비력 <b id="shield">0</b></span><span class="enemy-shield" id="enemyShieldRow">상대 수비력 <b id="enemyShield">0</b></span></div>
+    <div class="guard-line"><span>내 수비력 <b id="shield">0</b></span></div>
     <div class="gear-rail"><span class="score-kicker">장비</span><div id="item"></div></div>
   </aside>
   <aside class="batter-alert" aria-label="타자와 행동 예고">
@@ -27,6 +26,11 @@
     <div class="intent" id="intent"></div>
     <div class="forecast" id="forecast" hidden></div>
     <div class="enemy-note" id="readNote"></div><div class="enemy-note" id="nextIntent"></div>
+  </aside>
+  <aside class="batter-health" aria-label="타자 공략치와 수비력">
+    <div class="label"><span><i aria-hidden="true">◎</i> 공략치</span><b id="enemyText"></b></div>
+    <div class="bar enemy-meter"><i id="enemyBar"></i></div>
+    <div class="enemy-shield" id="enemyShieldRow"><span>상대 수비력</span> <b id="enemyShield">0</b></div>
   </aside>
   <div class="last-pitch"><span aria-hidden="true">◉</span> 직전 구종 <b id="last">없음</b></div>
   <div class="announce" id="announce"></div>

@@ -1,6 +1,7 @@
 const shuffle = (a,random) => {for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const nonStarterItems = new Set(['brush','band','jacket','towel']);
 class Game {
- constructor(seed=Math.floor(Math.random()*4294967296)){this.serial=0;seed=Number(seed)>>>0;this.s={seed,rng:seed,route:seededRoute(seed),hp:60,maxHp:60,school:0,batter:0,deck:[...starterDeck],items:[],testing:false};this.battle();this.s.phase='bracket';const eligible=shuffle(Object.keys(items).filter(id=>id!=='brush'),()=>this.random());this.s.choices=eligible.slice(0,2).every(id=>['towel','jacket'].includes(id))?[eligible[0],eligible[2]]:eligible.slice(0,2);this.s.message='대회 대진표를 확인하세요.'}
+ constructor(seed=Math.floor(Math.random()*4294967296)){this.serial=0;seed=Number(seed)>>>0;this.s={seed,rng:seed,route:seededRoute(seed),hp:60,maxHp:60,school:0,batter:0,deck:[...starterDeck],items:[],testing:false};this.battle();this.s.phase='bracket';const rolled=shuffle(Object.keys(items).filter(id=>id!=='brush'),()=>this.random());this.s.choices=rolled.filter(id=>!nonStarterItems.has(id)).slice(0,2);this.s.message='대회 대진표를 확인하세요.'}
  random(){this.s.rng=(Math.imul(1664525,this.s.rng)+1013904223)>>>0;return this.s.rng/4294967296}
  get route(){return schoolPools.map((pair,i)=>pair[this.s.route[i]])}
  get school(){return this.route[this.s.school]}
@@ -8,7 +9,7 @@ class Game {
  get isLastBatter(){return this.s.batter===this.school.batters.length-1}
  begin(){if(this.s.phase!=='bracket')return false;this.s.phase='startItem';return true}
  backToBracket(){if(this.s.phase!=='startItem')return false;this.s.phase='bracket';return true}
- startItem(id){if(this.s.phase!=='startItem'||!this.s.choices.includes(id))return false;this.acquire(id);this.battle();return true}
+ startItem(id){if(this.s.phase!=='startItem'||nonStarterItems.has(id)||!this.s.choices.includes(id))return false;this.acquire(id);this.battle();return true}
  instance(id){return {id,uid:++this.serial}}
  get sEnemy(){return this.school.batters[this.s.batter]}
  has(id){return this.s.items.includes(id)}
