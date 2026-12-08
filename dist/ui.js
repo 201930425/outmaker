@@ -4,15 +4,25 @@ let game=restoredGame||new Game(),flashTimer,restoredNotice=!!restoredGame;
 const typeName={pitch:'구종',defense:'수비',tactic:'전술'};
 const icons={pitch:'━━●',defense:'▰ ◇ ▰',tactic:'↶ ◇ ↷'};
 function flash(t){$('announce').textContent=t;$('announce').classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>$('announce').classList.remove('show'),1300)}
-function cardHTML(id,live=false){const c=cards[id];return `<small>${typeName[c.type]}${c.pitch?' / '+c.pitch:''}${c.exhaust?' / 소멸':''}</small><span class="cost">${live?game.cost(c):c.cost}</span><h3>${c.name}</h3><div class="art">${icons[c.type]}</div><p>${c.text}</p>${live&&(c.pitch||id==='brawl')?`<b class="damage-preview">현재 피해 ${game.damagePreview(id)}</b>`:''}`}
+function cardHTML(id,live=false,uid){const c=cards[id];return `<small>${typeName[c.type]}${c.pitch?' / '+c.pitch:''}${c.exhaust?' / 소멸':''}</small><span class="cost">${live?game.cost(c,uid):c.cost}</span><h3>${c.name}</h3><div class="art">${icons[c.type]}</div><p>${c.text}</p>${live&&(c.pitch||['brawl','strikeout'].includes(id))?`<b class="damage-preview">현재 피해 ${game.damagePreview(id)}</b>`:''}`}
+function actionText(a){return a.hit?(a.count>1?`${a.hit} × ${a.count} 피해`:`${a.hit} 피해`):'공격 없음'}
+function currentActionText(a){return a.firstHit===a.hit?actionText(a):a.count>1?`첫 타격 ${a.firstHit} + ${a.hit} × ${a.count-1} 피해`:`${a.firstHit} 피해 · 유인구`}
+function patternGuide(){
+ show(`<span class="eyebrow">BATTER SCOUTING</span><h2>타자 유형별 패턴 목록</h2><p>같은 행동은 연속으로 뽑히지 않습니다. 준비가 예고한 강공은 다음 턴에 확정됩니다. 이번 턴 예고는 카드 선택이나 새로고침으로 바뀌지 않습니다.</p><div class="pattern-grid">${Object.values(batterTypes).map(({label,moves})=>`<section><h3>${label}</h3><ul>${moves.map(a=>`<li>${a.name} · ${actionText(a)}${a.onlyFirst?' (첫 턴)':a.followOnly?' (준비 후)':a.follow!==undefined?' → '+moves[a.follow].name:''}</li>`).join('')}</ul></section>`).join('')}</div><button class="action" id="close">닫기</button>`);
+ closeButton();
+}
 function show(html){$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
 function closeButton(){ $('close').onclick=()=>$('modal').close() }
 function render(){const s=game.s,e=game.sEnemy,a=game.intent();
  $('hpText').textContent=`${s.hp} / ${s.maxHp}`;$('hpBar').style.width=s.hp/s.maxHp*100+'%';
  $('stageTitle').textContent=`${schools[s.school].name} · ${s.batter+1} / ${schools[s.school].batters.length} 타자`;
- $('enemyTag').textContent=`${s.batter===schools[s.school].batters.length-1?'간판 타자':'상대 타자'} / 학교 ${s.school+1}`;
+ $('enemyTag').textContent=`${s.batter===schools[s.school].batters.length-1?'간판 타자':'상대 타자'} · ${batterTypes[e.type].label} / 학교 ${s.school+1}`;
  $('enemyName').textContent=e.name;$('enemyText').textContent=`${s.enemy} / ${e.hp}`;$('enemyBar').style.width=s.enemy/e.hp*100+'%';
- $('intent').textContent=`${a.name} · ${a.hit?(a.count?`${a.hit} × ${a.count} 피해`:`${a.hit} 피해`):'공격 없음'}`;
+ $('intent').textContent=`${a.name} · ${currentActionText(a)}`;
+ $('readNote').textContent=e.read?'같은 구종 연속 사용 시 해당 카드 피해 -3.':'';
+ const next=game.nextIntent();
+ $('nextIntent').textContent=game.has('scouting')&&['play','discard','upgrade','discount'].includes(s.phase)?`다음 턴: ${next.name} · ${actionText(next)}`:'';
+ $('seedLabel').textContent=`시드 ${s.seed}`;
  const forecast=$('forecast');forecast.hidden=s.phase!=='play';
  if(!forecast.hidden){const f=game.incoming();const loss=s.hp-f.hp;
   forecast.dataset.tone=f.hp===0?'out':loss?'risk':'safe';
@@ -24,22 +34,29 @@ function render(){const s=game.s,e=game.sEnemy,a=game.intent();
  $('buff').textContent=statuses.join(' · ')||'없음';$('turn').textContent=`TURN ${s.turn}`;$('end').disabled=s.phase!=='play';
  $('drawCount').textContent=s.draw.length;$('discardCount').textContent=s.discard.length;$('exile').textContent=`소멸 ${s.exile.length}장 · 전체 덱 ${s.deck.length}장`;
  $('route').innerHTML=schools.map((school,i)=>`<span class="node ${i<=s.school?'active':''}" title="${school.name}"></span>`).join('');
- $('hint').textContent=s.phase==='discard'?'버릴 카드 1장을 선택하세요.':s.phase==='upgrade'?'강화할 구종을 선택하세요.':'패스트볼로 분류된 카드는 모두 같은 구종입니다.';
- $('badge').textContent=s.testing?'TEST RUN / 도감으로 카드·아이템 추가됨':'대회 목업 / 3개 학교 · 27명의 타자';$('log').textContent=s.message;
+ $('hint').textContent=s.phase==='discard'?'버릴 카드 1장을 선택하세요.':s.phase==='upgrade'?'강화할 구종을 선택하세요.':s.phase==='discount'?'비용을 낮출 구종 카드를 선택하세요.':'패스트볼로 분류된 카드는 모두 같은 구종입니다.';
+ $('badge').textContent=s.testing?'TEST RUN / 도감으로 카드·아이템 추가됨':'확장 실험판 / 3개 학교 · 27명의 타자';$('log').textContent=s.message;
  $('item').innerHTML=s.items.length?s.items.map(id=>`<button class="item-chip" data-item="${id}" title="${items[id].text}">${items[id].name}</button>`).join(''):'보유 아이템 없음 · 학교 클리어 보상에서 획득';
  document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{const x=items[b.dataset.item];show(`<h2>${x.name}</h2><p>${x.text}</p><button class="action" id="close">닫기</button>`);closeButton()});
- $('hand').innerHTML='';for(const c of s.hand){const def=cards[c.id],b=document.createElement('button');b.className=`card ${def.type} ${def.pitch&&s.last&&s.last!==def.pitch?'combo':''}`;b.innerHTML=cardHTML(c.id,true);b.disabled=s.phase==='play'?!game.canPlay(c.uid):s.phase==='upgrade'?!def.pitch:s.phase!=='discard';b.onclick=()=>{const was=s.phase;if(game.choose(c.uid)){if(was==='play'&&def.pitch){pitchAnimation();flash(s.message)}render();phaseDialog()}};$('hand').append(b)}
- $('catalog').disabled=s.phase!=='play';$('drawPile').disabled=!['play','upgrade','discard'].includes(s.phase);$('discardPile').disabled=$('drawPile').disabled;
+ $('hand').innerHTML='';for(const c of s.hand){const def=cards[c.id],b=document.createElement('button');b.className=`card ${def.type} ${def.pitch&&s.last&&s.last!==def.pitch?'combo':''}`;b.innerHTML=cardHTML(c.id,true,c.uid);b.disabled=s.phase==='play'?!game.canPlay(c.uid):['upgrade','discount'].includes(s.phase)?!def.pitch:s.phase!=='discard';b.onclick=()=>{const was=s.phase;if(game.choose(c.uid)){if(was==='play'&&def.pitch){pitchAnimation();flash(s.message)}render();phaseDialog()}};$('hand').append(b)}
+ $('catalog').disabled=s.phase!=='play';$('drawPile').disabled=!['play','upgrade','discard','discount'].includes(s.phase);$('discardPile').disabled=$('drawPile').disabled;
  const saved=saveRun(game);
  $('saveStatus').textContent=s.phase==='startItem'?'':!saved?'자동 저장을 사용할 수 없음':restoredNotice?'저장된 도전 이어서 진행':'이 브라우저에 자동 저장';
  restoredNotice=false;
 }
 function phaseDialog(){const s=game.s;if(s.phase==='startItem'){
- show(`<span class="eyebrow">STARTING EQUIPMENT</span><h2>첫 등판을 위한 선택</h2><p>무작위 아이템 2개 중 하나를 선택하세요. 선택한 아이템을 들고 대회를 시작합니다.</p><div class="choices">${s.choices.map(id=>`<button class="item-choice" data-start-item="${id}"><small>${items[id].build}</small><h3>${items[id].name}</h3><p>${items[id].text}</p><strong>선택하고 시작</strong></button>`).join('')}</div>`);
+ show(`<span class="eyebrow">STARTING EQUIPMENT</span><h2>첫 등판을 위한 선택</h2><p>무작위 아이템 2개 중 하나를 선택하세요. 선택한 아이템을 들고 대회를 시작합니다.</p><div class="seed-controls"><label for="runSeed">재현 시드</label><input id="runSeed" inputmode="numeric" maxlength="10" value="${s.seed}"><button class="quiet" id="setSeed">시드 적용</button><span id="seedError" role="status"></span></div><div class="choices">${s.choices.map(id=>`<button class="item-choice" data-start-item="${id}"><small>${items[id].build}</small><h3>${items[id].name}</h3><p>${items[id].text}</p><strong>선택하고 시작</strong></button>`).join('')}</div>`);
+ $('setSeed').onclick=()=>{const v=$('runSeed').value.trim();if(!/^\d{1,10}$/.test(v)||Number(v)>4294967295){$('seedError').textContent='0~4294967295의 정수를 입력하세요.';return}game=new Game(Number(v));render();phaseDialog()};
  document.querySelectorAll('[data-start-item]').forEach(b=>b.onclick=()=>{if(game.startItem(b.dataset.startItem)){$('modal').close();render()}});
  }else if(s.phase==='reward'){
  show(`<span class="eyebrow">BATTER OUT</span><h2>다음 승부를 위한 선택</h2><p>카드 1장을 덱에 추가합니다. 다음 타자부터 사용합니다.</p><div class="choices">${s.choices.map(id=>`<button class="card ${cards[id].type}" data-reward="${id}">${cardHTML(id)}</button>`).join('')}</div><button class="action" id="skip">건너뛰기</button>`);
  document.querySelectorAll('[data-reward]').forEach(b=>b.onclick=()=>reward(b.dataset.reward));$('skip').onclick=()=>reward();
+ }else if(s.phase==='dugout'||s.phase==='brush'){
+ const brush=s.phase==='brush',options=game.removable(brush);
+ show(`<span class="eyebrow">${brush?'CLUBHOUSE':'DUGOUT'}</span><h2>${brush?'클리닝 브러시':'더그아웃에서 한숨 돌리기'}</h2><p>${brush?'포심·수비 중 1장을 제거할 수 있습니다.':'카드 1장을 빼거나 스태미나를 6 회복하세요.'} · 현재 스태미나 ${s.hp} / ${s.maxHp} · 덱 ${s.deck.length}장 (최소 8장)</p><div class="choices stop-choices">${options.map(id=>`<button class="card ${cards[id].type}" data-remove="${id}">${cardHTML(id)}</button>`).join('')}</div>${brush?'':'<button class="action" id="stopHeal">스태미나 6 회복</button>'}<button class="action" id="stopSkip">건너뛰기</button>`);
+ const take=(action,id)=>{if(game.restStop(action,id)){$('modal').close();render();phaseDialog()}};
+ document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>take('remove',b.dataset.remove));
+ if(!brush)$('stopHeal').onclick=()=>take('heal');$('stopSkip').onclick=()=>take('skip');
  }else if(s.phase==='itemReward'){
  show(`<span class="eyebrow">SCHOOL CLEAR</span><h2>학교 클리어 보상</h2><p>스태미나 15 회복 완료 (${s.hp} / ${s.maxHp}). 아이템은 이번 도전 내내 적용됩니다.</p><div class="choices">${s.choices.map(id=>`<button class="item-choice" data-reward-item="${id}"><small>${items[id].build}</small><h3>${items[id].name}</h3><p>${items[id].text}</p></button>`).join('')}</div><button class="action" id="skip">아이템 없이 다음 학교</button>`);
  document.querySelectorAll('[data-reward-item]').forEach(b=>b.onclick=()=>rewardItem(b.dataset.rewardItem));$('skip').onclick=()=>rewardItem();
@@ -59,8 +76,8 @@ function catalog(tab='cards'){
 $('end').onclick=()=>{if(game.endTurn()){render();phaseDialog()}};
 $('restart').onclick=()=>{show('<h2>새 도전을 시작할까요?</h2><p>현재 도전의 덱과 아이템이 초기화됩니다.</p><button class="action" id="confirm">새 도전 시작</button><button class="action" id="close">취소</button>');$('confirm').onclick=start;closeButton()};
 $('drawPile').onclick=()=>pile('draw','뽑을 카드 — 이름순');$('discardPile').onclick=()=>pile('discard','버린 카드');$('catalog').onclick=()=>catalog();
-$('help').onclick=()=>{show('<h2>아웃메이커 전투 안내</h2><p>행동력 3으로 손패 5장을 사용합니다. 타자의 공략치를 0으로 만들면 승리합니다.<br><br>턴 종료 시 상대가 예고한 행동을 합니다. 수비로 막지 못한 만큼 스태미나가 줄고, 0이면 탈락합니다. 준비 행동은 완전 방어 아이템을 발동시키지 않습니다. 6-4-3은 피해를 받지 않으면 발동합니다.<br><br>직전 구종은 턴이 바뀌어도 유지됩니다. 패스트볼로 분류된 카드는 모두 같은 구종입니다.<br><br>학교마다 타자 9명, 총 3개 학교를 돌파하면 우승입니다. 학교 클리어 시 스태미나 15 회복과 아이템 보상을 얻습니다.<br><br>도감에서 모든 카드와 아이템을 직접 추가해 시험할 수 있습니다. 상대 패턴은 임시입니다. 진행 상황은 이 브라우저에서 자동 저장되고, 다시 열면 이어집니다. 다른 기기와 동기화되지 않습니다.</p><button class="action" id="close">닫기</button>');closeButton()};
-$('modal').addEventListener('cancel',e=>{if(['startItem','reward','itemReward','over','won'].includes(game.s.phase))e.preventDefault()});
+$('help').onclick=()=>{show('<h2>아웃메이커 전투 안내</h2><p>행동력 3으로 손패 5장을 사용합니다. 타자의 공략치를 0으로 만들면 승리합니다.<br><br>턴 종료 시 상대가 예고한 행동을 합니다. 수비로 막지 못한 만큼 스태미나가 줄고, 0이면 탈락합니다. 준비 행동은 완전 방어 아이템을 발동시키지 않습니다. 6-4-3은 피해를 받지 않으면 발동합니다.<br><br>직전 구종은 턴이 바뀌어도 유지됩니다. 패스트볼로 분류된 카드는 모두 같은 구종입니다.<br><br>학교마다 타자 9명, 총 3개 학교를 돌파하면 우승입니다. 타자마다 패턴 목록에서 행동을 뽑고, 이번 턴 행동은 미리 표시됩니다. 각 학교 3·6번 타자 뒤 더그아웃에서 덱 정리 또는 스태미나 6 회복을 선택합니다. 학교 클리어 시 스태미나 15 회복과 아이템 보상을 얻습니다.<br><br>도감에서 모든 카드와 아이템을 직접 추가해 시험할 수 있습니다. 같은 시드에서 같은 선택을 하면 패턴과 보상이 재현됩니다. 진행 상황은 이 브라우저에서 자동 저장되고, 다시 열면 이어집니다. 다른 기기와 동기화되지 않습니다.</p><button class="action" id="patternGuide">타자 패턴 목록</button><button class="action" id="close">닫기</button>');$('patternGuide').onclick=patternGuide;closeButton()};
+$('modal').addEventListener('cancel',e=>{if(['startItem','reward','dugout','brush','itemReward','over','won'].includes(game.s.phase))e.preventDefault()});
 render();phaseDialog();
 
 

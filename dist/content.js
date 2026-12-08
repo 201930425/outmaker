@@ -29,6 +29,14 @@ const cards = {
  rest: {name:'휴식',type:'tactic',cost:0,exhaust:true,text:'스태미나 5 회복. 소멸.'},
  fork: {name:'포크볼',type:'pitch',pitch:'포크볼',cost:2,damage:6,exhaust:true,text:'피해 6. 실제로 준 피해만큼 스태미나 회복. 소멸.'},
  inside: {name:'몸쪽 사시미',type:'pitch',pitch:'패스트볼',cost:2,damage:18,text:'피해 18. 이번 턴 상대의 각 타격 피해 +2.'},
+ dropCurve:{name:'낙차 큰 커브',type:'pitch',pitch:'커브',cost:1,damage:4,text:'피해 4. 직전 구종이 패스트볼이면 피해 +5, 수비력 +2.'},
+ bait:{name:'유인구',type:'pitch',pitch:'체인지업',cost:1,damage:3,text:'피해 3. 구종 연계 시 상대의 첫 타격 피해 -4. 턴당 1회.'},
+ firstStrike:{name:'초구 스트라이크',type:'pitch',pitch:'패스트볼',cost:1,damage:4,text:'피해 4. 타자에게 던지는 첫 구종이면 추가 피해 4.'},
+ strikeout:{name:'삼구삼진',type:'tactic',cost:1,text:'이번 턴 서로 다른 구종을 2종 이상 던졌다면 피해 9. 조건 충족 후 사용.'},
+ catcherBlock:{name:'포수의 블로킹',type:'defense',cost:1,block:4,text:'수비력 4. 상대가 연타를 예고했다면 수비력 +4.'},
+ moundVisit:{name:'마운드 방문',type:'tactic',cost:1,exhaust:true,text:'상대가 공격하지 않는 턴에만 사용. 스태미나 4 회복, 다음 턴 카드 1장 추가. 소멸.'},
+ signSwap:{name:'사인 교환',type:'tactic',cost:1,text:'손패 구종 카드 1장을 선택합니다. 이번 턴 그 카드의 비용 -1. 중첩 가능, 최소 0.'},
+ lowSinker:{name:'낮게 제구',type:'pitch',pitch:'싱커',cost:1,damage:4,block:2,text:'피해 4. 수비력 2. 이번 턴 수비 카드를 먼저 사용했다면 수비력 6.'},
  pickoff: {name:'1루 견제',type:'defense',cost:1,block:5,text:'수비력 5. 이번 턴 다음 구종 피해 +3.'}
 };
 const items = {
@@ -43,19 +51,44 @@ const items = {
  practice:{name:'낡은 연습공',build:'구종 강화',text:'전술로 특정 구종을 강화할 때 강화량 +1.'},
  band:{name:'트레이닝 밴드',build:'생존',text:'획득 시 최대 스태미나 +10, 현재 스태미나 10 회복.'},
  jacket:{name:'보온 재킷',build:'생존',text:'타자 격파 시 스태미나 3 회복.'},
+ scouting:{name:'스카우팅 시트',build:'전술 정보',text:'이번 턴 예고 아래 다음 턴에 실제로 나올 기본 행동을 미리 표시합니다.'},
+ mitt:{name:'포수 미트',build:'수비',text:'전투당 첫 완전 방어 후 다음 턴 카드 1장 추가. 상대가 공격하지 않는 턴 제외.'},
+ tape:{name:'제구 테이프',build:'연계',text:'전투당 첫 변화구 연계 공격 시 수비력 3.'},
+ brush:{name:'클리닝 브러시',build:'덱 정리',text:'학교 클리어 시 포심 또는 수비 1장 제거 가능. 덱 최소 8장.'},
+ spikes:{name:'손질한 스파이크',build:'수비',text:'타자와 맞서는 첫 턴의 첫 수비 카드 수비력 +2.'},
+ towel:{name:'불펜 타월',build:'생존',text:'학교의 3번째·6번째 타자를 격파할 때 스태미나 4 회복.'},
  captain:{name:'주장의 손목밴드',build:'위기 대응',text:'전투당 최초로 스태미나가 최대치의 30% 이하가 되면 수비력 10. 사망 시 미발동.'}
 };
-const opponentTemplates = [
- {name:'적극적인 신인',hp:17.5,pattern:[{name:'과감한 스윙',hit:8},{name:'강공',hit:12}]},
- {name:'한 방을 노리는 장타자',hp:22.5,pattern:[{name:'홈런 스윙 준비',hit:0},{name:'홈런 스윙',hit:24}]},
- {name:'밀어치는 교타자',hp:24,pattern:[{name:'밀어치기',hit:7},{name:'코스 살피기',hit:0},{name:'정교한 타격',hit:14}]},
- {name:'끈질긴 커트 타자',hp:26,pattern:[{name:'연속 커트',hit:4,count:3},{name:'짧은 스윙',hit:8}]},
- {name:'초구를 노리는 타자',hp:27.5,pattern:[{name:'기습 강공',hit:16},{name:'호흡 고르기',hit:0},{name:'짧게 끊어치기',hit:9}]},
- {name:'차분한 선구안 타자',hp:30,pattern:[{name:'구종 관찰',hit:0},{name:'노림수 타격',hit:18},{name:'연속 커트',hit:5,count:2}]},
- {name:'연타형 중심 타자',hp:32,pattern:[{name:'연속 타격',hit:5,count:3},{name:'스윙 조정',hit:0},{name:'강한 타구',hit:20}]},
- {name:'장타를 노리는 부주장',hp:35,pattern:[{name:'묵직한 타구',hit:12},{name:'큰 스윙 준비',hit:0},{name:'장타 스윙',hit:26}]},
- {name:'노련한 4번 타자',hp:37.5,pattern:[{name:'날카로운 타구',hit:10},{name:'끈질긴 커트',hit:6,count:3},{name:'결정적인 한 방 준비',hit:0},{name:'풀 스윙',hit:28}]}
+// All action rolls are committed before the turn; 'follow' is a guaranteed next action.
+const action=(name,hit,count=1,opts={})=>({name,hit,count,...opts});
+const batterTypes={
+ attack:{label:'적극형',moves:[action('과감한 스윙',8),action('강공',12),action('빠른 스윙',6,2),action('호흡 고르기',0)]},
+ slugger:{label:'장타형',moves:[action('묵직한 타구',12),action('큰 스윙 준비',0,1,{follow:2}),action('홈런 스윙',24,1,{followOnly:true}),action('힘을 뺀 스윙',8)]},
+ contact:{label:'교타형',moves:[action('밀어치기',7),action('짧게 끊어치기',9),action('정교한 타격',14),action('코스 살피기',0)]},
+ cutter:{label:'커트형',moves:[action('연속 커트',4,3),action('짧은 스윙',8),action('긴 커트 승부',3,4),action('자세 재정비',0)]},
+ ambush:{label:'초구형',moves:[action('기습 강공',16,1,{onlyFirst:true}),action('호흡 고르기',0),action('짧게 끊어치기',9),action('초구 타이밍 재현',12)]},
+ patient:{label:'선구안형',moves:[action('구종 관찰',0,1,{follow:1}),action('노림수 타격',18,1,{followOnly:true}),action('연속 커트',5,2),action('볼 배합 읽기',8)]},
+ series:{label:'연타형',moves:[action('연속 타격',5,3),action('빠른 배트',7,2),action('스윙 조정',0,1,{follow:3}),action('강한 타구',20,1,{followOnly:true})]},
+ reader:{label:'배합 간파형',moves:[action('높은 공 노리기',11),action('구종을 기다림',0,1,{follow:2}),action('익숙한 구종 타격',17,1,{followOnly:true}),action('맞춰 치기',5,2)]},
+ captain:{label:'커트·장타형',moves:[action('날카로운 타구',10),action('끈질긴 커트',6,3),action('결정적인 한 방 준비',0,1,{follow:3}),action('풀 스윙',28,1,{followOnly:true}),action('강한 라인드라이브',14)]}
+};
+const opponentTemplates=[
+ ['적극적인 신인',17.5,'attack'],['한 방을 노리는 장타자',22.5,'slugger'],['밀어치는 교타자',24,'contact'],
+ ['끈질긴 커트 타자',26,'cutter'],['초구를 노리는 타자',27.5,'ambush'],['차분한 선구안 타자',30,'patient'],
+ ['연타형 중심 타자',32,'series'],['장타를 노리는 부주장',35,'slugger'],['노련한 4번 타자',37.5,'captain']
 ];
-// Playtime prototype: all schools use the same nine-opponent lineup for now.
-const schools = ['첫 번째 학교','두 번째 학교','결승 학교'].map(name=>({name,batters:opponentTemplates.map(b=>({...b,pattern:b.pattern.map(a=>({...a}))}))}));
+const makeBatter=([name,hp,type,read=false,hitBonus=0])=>({name,hp,type,read,hitBonus,pattern:batterTypes[type].moves});
+const schools=[
+ {name:'첫 번째 학교',batters:opponentTemplates.map(makeBatter)},
+ {name:'두 번째 학교',batters:[
+  ['그라운드볼 전문 타자',19.5,'contact'],['긴 승부를 보는 2번',24.5,'cutter'],['눈썰미 좋은 분석가',26,'reader',true],
+  ['기습을 노리는 대타',28,'ambush'],['투구 폼을 읽는 타자',29.5,'reader',true],['존을 좁혀가는 선구안',32,'patient'],
+  ['좌우로 찌르는 중심 타자',34,'series'],['타이밍을 재는 부주장',37,'slugger'],['배합에 익숙한 4번',40.5,'captain']
+ ].map(makeBatter)},
+ {name:'결승 학교',batters:[
+  ['배트가 빠른 리드오프',21.5,'series'],['풀카운트 제조기',26.5,'cutter'],['초구 장타를 노리는 타자',28,'ambush'],
+  ['질긴 파울 타자',30,'cutter',false,1],['스윙을 고르는 타자',31.5,'patient'],['담장을 노리는 중심',34,'slugger'],
+  ['긴 승부 끝의 장타자',37,'captain'],['홈런과 커트를 섞는 부주장',40,'captain',false,1],['결승의 주장',43.5,'captain',false,1]
+ ].map(makeBatter)}
+];
 const starterDeck=['fast','fast','fast','fast','guard','guard','guard','guard','slider','shake'];
