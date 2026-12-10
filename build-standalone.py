@@ -7,13 +7,15 @@ def script(js):
  return '<script>\n'+js+'\n</script>'
 art={str(p.relative_to(d)):'data:image/webp;base64,'+b64encode(p.read_bytes()).decode() for p in sorted(d.rglob('*.webp'))}
 assert len(art)==64,len(art) # 44 cards + 19 items + one stadium
-assets=script('const inlineCardArt = '+json.dumps(art)+';')
+audio={str(p.relative_to(d)):'data:audio/mpeg;base64,'+b64encode(p.read_bytes()).decode() for p in sorted((d/'audio').glob('*.mp3'))}
+assert len(audio)==5,len(audio)
+assets=script('const inlineCardArt = '+json.dumps(art)+'; const inlineAudio = '+json.dumps(audio)+';')
 html=(d/'index.html').read_text().replace(' src="stadium/diamond-club.webp"','')
 css='\n'.join(line for line in '\n'.join((d/css).read_text() for css in ['style.css','diamond.css','broadcast.css','home.css']).split('\n') if not line.startswith('@import '))
 links=''.join('<link rel="stylesheet" href="'+n+'">' for n in ['style.css','diamond.css','broadcast.css','home.css'])
 assert links in html
 html=html.replace(links,'<style>\n'+css+'\n</style>')
-for name in ['card-tuning','content','engine','save','home','ui','field']:
+for name in ['card-tuning','content','engine','save','home','sound','ui','field']:
  html=html.replace(f'<script src="{name}.js"></script>',script((d/f'{name}.js').read_text()))
-html=html.replace('<script>\n// 카드 46장',assets+'<script>\n// 카드 44장',1)
-(d.parent / 'OUTMAKER_v0.14.html').write_text(html, encoding='utf-8')
+html=html.replace('<script>',assets+'<script>',1)
+(d.parent / 'OUTMAKER_v0.15.html').write_text(html, encoding='utf-8')

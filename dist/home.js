@@ -6,7 +6,7 @@ function renderHome(saved){
  <div class="home-shade" aria-hidden="true"></div>
  <header class="home-header">
    <span class="home-edition"><i aria-hidden="true"></i> DIAMOND CLUB</span>
-   <span class="home-season">BUILD LAB · v0.14</span>
+   <span class="home-season">HIGH SCHOOL POSTSEASON</span>
  </header>
  <div class="home-content">
    <div class="home-kicker">고교 야구 덱빌딩</div>
@@ -18,7 +18,7 @@ function renderHome(saved){
      <button type="button" class="home-main-action home-continue" id="homeContinue" aria-describedby="homeSaveStatus"><span>이어하기</span><span class="home-chevron" aria-hidden="true">›</span></button>
      <p class="home-save" id="homeSaveStatus"></p>
      <div class="home-secondary">
-       <button type="button" id="homeHelp">플레이 방법</button><button type="button" id="homeCatalog">카드·아이템 도감</button>
+       <button type="button" id="homeHelp">플레이 방법</button><button type="button" id="homeCatalog">카드·아이템 도감</button><button type="button" id="homeSound">소리 설정</button>
      </div>
    </div>
  </div>

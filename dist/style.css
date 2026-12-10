@@ -98,3 +98,12 @@ canvas{object-fit:fill}@media(min-width:901px) and (max-height:919px){header{hei
 .build-tag[data-build="counter"]{background:#d8e7fa;color:#16334a}
 .build-tag[data-build="magic"],.build-tag[data-build="scout"]{background:#f6d8a8;color:#4d2b11}
 .build-tag[data-build="pivot"]{background:#e9ddf2;color:#44234e}
+
+.audio-controls{display:grid;gap:7px;max-width:26rem;margin:12px 0;color:#efe7d3}
+.audio-controls output{float:right;font-variant-numeric:tabular-nums}
+.audio-controls input{accent-color:#e7a45e}
+.audio-switch{font-weight:900;margin-bottom:5px}
+.audio-controls .quiet{width:fit-content;margin-top:4px}
+.audio-credits{margin:10px 0;color:#e4d4b3}
+.audio-credits a{color:#ffe1a8}
+.audio-credits li{margin:.35rem 0}

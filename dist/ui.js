@@ -19,6 +19,7 @@ function patternGuide(){
 function show(html){$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
 function closeButton(){ $('close').onclick=()=>$('modal').close() }
 function render(){const s=game.s,e=game.sEnemy,a=game.intent();
+ Sound.setScene(!homeVisible&&!['bracket','startItem','over','won'].includes(s.phase)?'battle':'menu');
  $('hpText').textContent=`${s.hp} / ${s.maxHp}`;$('hpBar').style.width=s.hp/s.maxHp*100+'%';
  $('scoreOut').textContent=`${s.batter+(['reward','dugout','brush','itemReward','won'].includes(s.phase)?1:0)} / ${game.school.batters.length}`;
  $('scoreRound').textContent=roundNames[s.school];$('scoreOpponent').textContent=game.school.name;
@@ -46,7 +47,7 @@ function render(){const s=game.s,e=game.sEnemy,a=game.intent();
  $('badge').closest('.field-label').hidden=!s.testing;$('badge').textContent=s.testing?'TEST RUN / 도감으로 카드·아이템 추가됨':'확장 실험판 / 3라운드 · 18명의 타자';$('log').textContent=s.message;
  $('item').innerHTML=s.items.length?s.items.map(id=>`<button class="item-chip" data-item="${id}" title="${items[id].text}">${itemArt(id,'item-mini')}<span>${items[id].name}</span></button>`).join(''):'장비 없음';
  document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{const id=b.dataset.item,x=items[id];show(`<div class="item-detail">${itemArt(id)}<div><span class="eyebrow">장비 · ${x.build}</span><h2>${x.name}</h2><p>${x.text}</p></div></div><button class="action" id="close">닫기</button>`);closeButton()});
- $('hand').innerHTML='';for(const c of s.hand){const def=cards[c.id],b=document.createElement('button');b.className=`card ${def.type} ${cardTone(def)} ${def.pitch&&s.last&&s.last!==def.pitch?'combo':''}`;b.innerHTML=cardHTML(c.id,true,c.uid);b.title=def.name+' · '+def.text;b.disabled=s.phase==='play'?!game.canPlay(c.uid):['upgrade','discount'].includes(s.phase)?!def.pitch:s.phase!=='discard';b.onclick=()=>{const was=s.phase;if(game.choose(c.uid)){if(was==='play'&&def.pitch){pitchAnimation(def.magic);flash(s.message)}render();phaseDialog()}};$('hand').append(b)}
+ $('hand').innerHTML='';for(const c of s.hand){const def=cards[c.id],b=document.createElement('button');b.className=`card ${def.type} ${cardTone(def)} ${def.pitch&&s.last&&s.last!==def.pitch?'combo':''}`;b.innerHTML=cardHTML(c.id,true,c.uid);b.title=def.name+' · '+def.text;b.disabled=s.phase==='play'?!game.canPlay(c.uid):['upgrade','discount'].includes(s.phase)?!def.pitch:s.phase!=='discard';b.onclick=()=>{const was=s.phase,proc=was==='play'&&((c.id==='counterFast'&&s.lastFullBlock)||(def.magic&&s.charge>0)||(def.pitch&&s.last&&s.last!==def.pitch&&!s.comboUsed&&game.has('timer')));if(game.choose(c.uid)){if(was==='play'&&def.pitch){pitchAnimation(def.magic);flash(s.message);if(proc)Sound.play('proc')}render();phaseDialog()}};$('hand').append(b)}
  $('catalog').disabled=s.phase!=='play';$('drawPile').disabled=!['play','upgrade','discard','discount'].includes(s.phase);$('discardPile').disabled=$('drawPile').disabled;
  const saved=saveRun(game);
  $('bracket').disabled=s.phase!=='play';
@@ -117,15 +118,29 @@ function start(){clearRun();enterGame(new Game())}
 function showHome(){
  const leavingGame=!homeVisible;
  if(leavingGame&&isResumable(game))saveRun(game);
- homeVisible=true;setSession(false);
+ homeVisible=true;setSession(false);Sound.setScene('menu');
  if($('modal').open)$('modal').close();
  const stored=loadRun(),saved=isResumable(game)?game:isResumable(stored)?stored:null;
  $('gameScreen').hidden=true;$('homeScreen').hidden=false;
  renderHome(saved);window.scrollTo(0,0);
  $('homeNew').onclick=()=>{if(!saved){start();return}show('<h2>새 도전을 시작할까요?</h2><p>이어할 수 있는 이전 도전을 지우고 새 대진표를 만듭니다.</p><button class="action" id="confirm">새 도전 시작</button><button class="action" id="close">취소</button>');$('confirm').onclick=start;closeButton()};
  $('homeContinue').onclick=()=>{if(saved)enterGame(saved,true)};
- $('homeHelp').onclick=showHelp;$('homeCatalog').onclick=()=>catalog('cards',true);
+ $('homeSound').onclick=soundSettings;$('homeHelp').onclick=showHelp;$('homeCatalog').onclick=()=>catalog('cards',true);
  if(leavingGame)$('homeNew').focus({preventScroll:true});
+}
+function soundSettings(){
+ const prefs=Sound.settings;
+ show(`<span class="eyebrow">AUDIO</span><h2>소리 설정</h2><div class="audio-controls"><label class="audio-switch"><input type="checkbox" id="soundOn" ${prefs.on?'checked':''}> 소리 켜기</label><label for="musicVolume">배경음 <output id="musicPct">${prefs.music}%</output></label><input type="range" min="0" max="100" value="${prefs.music}" id="musicVolume"><label for="effectVolume">효과음 <output id="fxPct">${prefs.effects}%</output></label><input type="range" min="0" max="100" value="${prefs.effects}" id="effectVolume"><button class="quiet" id="previewSound">효과음 미리 듣기</button></div>
+ <details class="audio-credits"><summary>음원 출처</summary><ul>
+ <li><a href="https://opengameart.org/content/nes-chiptune-swingshot-swing-jazz" target="_blank" rel="noopener noreferrer">Swingshot</a> · Haley Halcyon · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a></li>
+ <li><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500023" target="_blank" rel="noopener noreferrer">Level Up</a> · Kevin MacLeod (incompetech.com) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · 웹용 압축 및 음량 조정</li>
+ <li><a href="https://freesound.org/s/162873/" target="_blank" rel="noopener noreferrer">Bat Hit 11 FF093</a> / <a href="https://freesound.org/s/164525/" target="_blank" rel="noopener noreferrer">Glove Catch 10 FF005</a> · martinimeniscus · CC0</li>
+ <li><a href="https://freesound.org/s/396193/" target="_blank" rel="noopener noreferrer">UI Cute Select Major 6th</a> · plasterbrain · CC0</li>
+ </ul></details><button class="action" id="close">닫기</button>`);
+ $('soundOn').onchange=e=>{Sound.change({on:e.target.checked});$('previewSound').disabled=!e.target.checked};
+ $('musicVolume').oninput=e=>{Sound.change({music:Number(e.target.value)});$('musicPct').textContent=e.target.value+'%'};
+ $('effectVolume').oninput=e=>{Sound.change({effects:Number(e.target.value)});$('fxPct').textContent=e.target.value+'%'};
+ $('previewSound').disabled=!prefs.on;$('previewSound').onclick=()=>Sound.play('proc');closeButton();
 }
 function pile(which,title){show(`<h2>${title}</h2><ul>${[...game.s[which]].sort((a,b)=>cards[a.id].name.localeCompare(cards[b.id].name)).map(c=>`<li>${cards[c.id].name}</li>`).join('')||'<li>카드가 없습니다.</li>'}</ul><button class="action" id="close">닫기</button>`);closeButton()}
 function catalog(tab='cards',viewOnly=homeVisible){
@@ -135,7 +150,11 @@ function catalog(tab='cards',viewOnly=homeVisible){
  document.querySelectorAll('[data-add-item]').forEach(b=>b.onclick=()=>{if(game.testItem(b.dataset.addItem)){render();b.disabled=true;b.textContent='보유 중'}});
 }
 $('bracket').onclick=()=>{if(game.s.phase==='play')bracketScreen()};
-$('end').onclick=()=>{if(game.endTurn()){render();phaseDialog()}};
+$('end').onclick=()=>{
+ const before=game.s.hp;const {a,blockedTotal,damage}=game.incoming();
+ if(game.endTurn()){if(game.s.hp<before)Sound.play('hit');else if(a.hit>0&&blockedTotal>0&&damage===0)Sound.play('block');render();phaseDialog()}
+};
+$('gameSound').onclick=soundSettings;
 $('restart').onclick=showHome;
 $('homeBrand').onclick=e=>{e.preventDefault();showHome()};
 $('drawPile').onclick=()=>pile('draw','뽑을 카드 — 이름순');$('discardPile').onclick=()=>pile('discard','버린 카드');$('catalog').onclick=()=>catalog('cards',true);
