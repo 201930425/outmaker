@@ -45,12 +45,14 @@ const ordinaryTemplates={
  moundVisit:{name:'마운드 방문',type:'tactic',exhaust:true,describe:n=>`상대가 공격하지 않는 턴에만 사용. 스태미나 ${n.heal} 회복, 다음 턴 카드 ${n.nextDraw}장 추가. 소멸.`},
  signSwap:{name:'사인 교환',type:'tactic',describe:n=>`손패 구종 카드 1장을 선택합니다. 이번 턴 그 카드의 비용 -${n.discount}. 중첩 가능, 최소 0.`},
  lowSinker:{name:'낮게 제구',type:'pitch',pitch:'싱커',describe:n=>`피해 ${n.damage}. 수비력 ${n.block}. 이번 턴 수비 카드를 먼저 사용했다면 수비력 ${n.block+n.defenseBonus}.`},
+ counterFast:{name:'역습 포심',type:'pitch',pitch:'패스트볼',art:'card-art/fast.webp',describe:n=>`피해 ${n.damage}. 직전 상대 턴의 공격 피해를 모두 막았으면 +${n.bonusDamage}.`},
+ emberChange:{name:'불씨 체인지업',type:'pitch',pitch:'체인지업',art:'card-art/change.webp',describe:n=>`피해 ${n.damage}, 수비력 ${n.block}. 불씨 +${n.chargeGain}(최대 ${buildTuning.chargeCap}). 다음 마구가 전부 소모해 불씨당 피해 +${buildTuning.chargeDamage}.`},
  pickoff:{name:'1루 견제',type:'defense',describe:n=>`수비력 ${n.block}. 이번 턴 다음 구종 피해 +${n.bonusDamage}.`},
 };
 function buildCard(id,n=cardTuning[id]){
  const {describe,...meta}=magicTemplates[id]||ordinaryTemplates[id];
  const range=n.randomMin===undefined?{}:{random:[n.randomMin,n.randomMax],damage:n.randomMin};
- return {type:'pitch',...meta,...n,...range,art:`card-art/${id}.webp`,text:describe(n)};
+ return {type:'pitch',...meta,...n,...range,art:meta.art||`card-art/${id}.webp`,text:describe(n)};
 }
 
 // Shared catalogue for combat, rewards and the testing catalogue.
@@ -99,7 +101,21 @@ const cards = {
  thunderSinker:buildCard('thunderSinker'),
  eclipseFork:buildCard('eclipseFork'),
  pickoff:buildCard('pickoff'),
+ counterFast:buildCard('counterFast'),
+ emberChange:buildCard('emberChange'),
 };
+// Primary reward families; mechanical synergies can cross families.
+const buildFamilies={
+ combo:{label:'구종 연계',ids:'slider change curve dropCurve bait strikeout tempo signSwap brawl'.split(' '),itemIds:['timer','analysis','sign','notebook','tape']},
+ counter:{label:'수비·역습',ids:'sinker splitter strong organize doubleplay dive clutch extreme catcherBlock lowSinker tideChange thunderSinker pickoff counterFast'.split(' '),itemIds:['mitt','gold','spikes','textbook']},
+ magic:{label:'마구·축적',ids:'emberChange ghostSlider echoCurve meteorFast eclipseFork'.split(' '),itemIds:[]},
+ neutral:{label:'범용',ids:'fast two repeat guard shake power aggressive grip training crisis breathe knuckleCurve knuckle rest fork inside firstStrike moundVisit'.split(' '),itemIds:[]},
+};
+const cardFamily=Object.fromEntries(Object.entries(buildFamilies).flatMap(([family,{ids}])=>ids.map(id=>[id,family])));
+const firstSchoolOffers=[
+ {combo:['curve','dropCurve','bait'],counter:['counterFast'],magic:['emberChange']},
+ {combo:['strikeout','change','signSwap'],counter:['catcherBlock','strong','organize'],magic:['meteorFast','ghostSlider','echoCurve','eclipseFork']}
+];
 const items = {
  weight:{name:'웨이트 볼',build:'강속구',text:'모든 패스트볼 피해 +2.'},
  rosin:{name:'로진백',build:'강속구',text:'매 턴 첫 패스트볼의 비용 -1. 최소 0.'},
@@ -108,8 +124,8 @@ const items = {
  timer:{name:'피치 타이머',build:'연계',text:'매 턴 첫 구종 연계 시 행동력 +1.'},
  sign:{name:'포수의 사인표',build:'연계',text:'구종 연계 공격의 피해 +2.'},
  notebook:{name:'배합 수첩',build:'연계',text:'매 턴 서로 다른 구종 3종 사용 시 행동력 +1. 턴당 1회.'},
- gold:{name:'골든 글러브',build:'수비',text:'매 턴 첫 수비 카드의 수비력 +2.'},
- textbook:{name:'수비 교본',build:'수비',text:'상대 피해 행동을 완전히 막으면 다음 턴 수비력 3.'},
+ gold:{name:'골든 글러브',build:'수비·역습',text:`한 상대 턴에 수비력으로 피해를 ${counterItemTuning.goldThreshold} 이상 막으면 다음 턴 첫 구종 피해 +${counterItemTuning.goldDamage}.`},
+ textbook:{name:'수비 교본',build:'수비·배합',text:`상대 공격을 완전히 막으면 다음 턴 첫 변화구 비용 -${counterItemTuning.textbookDiscount}, 사용 시 카드 ${counterItemTuning.textbookDraw}장 뽑기.`},
  practice:{name:'낡은 연습공',build:'구종 강화',text:'전술로 특정 구종을 강화할 때 강화량 +1.'},
  band:{name:'트레이닝 밴드',build:'생존',text:'획득 시 최대 스태미나 +10, 현재 스태미나 10 회복.'},
  jacket:{name:'보온 재킷',build:'생존',text:'타자 격파 시 스태미나 3 회복.'},
@@ -117,7 +133,7 @@ const items = {
  mitt:{name:'포수 미트',build:'수비',text:'전투당 첫 완전 방어 후 다음 턴 카드 1장 추가. 상대가 공격하지 않는 턴 제외.'},
  tape:{name:'제구 테이프',build:'연계',text:'전투당 첫 변화구 연계 공격 시 수비력 3.'},
  brush:{name:'클리닝 브러시',build:'덱 정리',text:'학교 클리어 시 포심 또는 수비 1장 제거 가능. 덱 최소 8장.'},
- spikes:{name:'손질한 스파이크',build:'수비',text:'타자와 맞서는 첫 턴의 첫 수비 카드 수비력 +2.'},
+ spikes:{name:'손질한 스파이크',build:'초구 준비',text:`타자와 맞서는 첫 턴, 구종보다 먼저 수비 카드를 쓰면 첫 구종 피해 +${counterItemTuning.spikesDamage}.`},
  towel:{name:'불펜 타월',build:'생존',text:'학교의 3번째·6번째 타자를 격파할 때 스태미나 4 회복.'},
  captain:{name:'주장의 손목밴드',build:'위기 대응',text:'전투당 최초로 스태미나가 최대치의 30% 이하가 되면 수비력 10. 사망 시 미발동.'}
 };

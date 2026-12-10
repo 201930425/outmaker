@@ -1,4 +1,6 @@
-// 카드 44장의 게임 수치. 일러스트나 카드 설명을 직접 바꿀 필요가 없습니다.
+// 카드 46장의 게임 수치. 일러스트나 카드 설명을 직접 바꿀 필요가 없습니다.
+const counterItemTuning = {goldDamage: 5, goldThreshold: 6, textbookDiscount: 1, textbookDraw: 1, spikesDamage: 6};
+const buildTuning = {chargeCap: 3, chargeDamage: 4};
 const cardTuning = {
   "fast": {"cost": 1, "damage": 6},
   "two": {"cost": 2, "damage": 14},
@@ -43,5 +45,7 @@ const cardTuning = {
   "tideChange": {"cost": 1, "damage": 4, "multiBlock": 6},
   "thunderSinker": {"cost": 1, "damage": 4, "bonusDamage": 5},
   "eclipseFork": {"cost": 2, "damage": 8, "hpPercent": 30, "healCap": 5},
+  "counterFast": {"cost": 1, "damage": 5, "bonusDamage": 7},
+  "emberChange": {"cost": 1, "damage": 4, "chargeGain": 2, "block": 3},
   "pickoff": {"cost": 1, "block": 5, "bonusDamage": 3}
 };

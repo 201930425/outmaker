@@ -6,13 +6,13 @@ function renderHome(saved){
  <div class="home-shade" aria-hidden="true"></div>
  <header class="home-header">
    <span class="home-edition"><i aria-hidden="true"></i> DIAMOND CLUB</span>
-   <span class="home-season">HIGH SCHOOL POSTSEASON</span>
+   <span class="home-season">BUILD LAB · v0.14</span>
  </header>
  <div class="home-content">
    <div class="home-kicker">고교 야구 덱빌딩</div>
    <h1 id="homeTitle">OUT<span>MAKER</span></h1>
    <p class="home-tagline">마운드 위의 마지막 한 명</p>
-   <p class="home-description">투구를 고르고, 타자의 예고를 읽으세요.<br>세 학교를 넘어 마지막 아웃을 잡으세요.</p>
+   <p class="home-description">구종 연계, 수비·역습, 마구·축적.<br>세 방향으로 덱을 짜고 포스트시즌을 돌파하세요.</p>
    <div class="home-menu" aria-label="메인 메뉴">
      <button type="button" class="home-main-action" id="homeNew"><span>새 도전</span><span class="home-chevron" aria-hidden="true">›</span></button>
      <button type="button" class="home-main-action home-continue" id="homeContinue" aria-describedby="homeSaveStatus"><span>이어하기</span><span class="home-chevron" aria-hidden="true">›</span></button>

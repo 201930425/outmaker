@@ -1,5 +1,5 @@
 // A single browser-local run. Never treat stored display strings as HTML.
-const runKey='outmaker.bracket.run.v3';
+const runKey='outmaker.buildlab.run.v1';
 const saveLists=['hand','draw','discard','exile'];
 const phases=new Set(['play','discard','upgrade','discount','reward','dugout','brush','itemReward','over','won']);
 const pitchNames=new Set(Object.values(cards).map(card=>card.pitch).filter(Boolean));
@@ -16,11 +16,13 @@ function loadRun(storage){
    ![s.action,s.nextAction].every(v=>Number.isInteger(v)&&v>=0&&v<school.batters[s.batter].pattern.length)||
    !s.discounts||typeof s.discounts!=='object'||Array.isArray(s.discounts)||!Object.entries(s.discounts).every(([k,v])=>/^\d+$/.test(k)&&n(v))||
    !Number.isSafeInteger(s.turn)||s.turn<1||![s.hp,s.maxHp,s.enemy,s.energy,s.shield,s.power,s.fastCount,s.defenseCount,s.pitchCount,s.nextPitchBonus,s.enemyBonus,s.crisis].every(n)||
+   (!Number.isInteger(s.charge)||s.charge<0||s.charge>buildTuning.chargeCap)||typeof s.lastFullBlock!=='boolean'||typeof s.textbookUsed!=='boolean'||typeof s.goldReady!=='boolean'||
    (s.enemyShield!==undefined&&!n(s.enemyShield))||s.hp>s.maxHp||s.maxHp<=0||typeof s.testing!=='boolean'||typeof s.message!=='string'||
    (s.last!==null&&!pitchNames.has(s.last))||!Array.isArray(s.usedPitches)||!s.usedPitches.every(p=>pitchNames.has(p))||
    !s.buffs||typeof s.buffs!=='object'||Array.isArray(s.buffs)||!Object.entries(s.buffs).every(([p,v])=>pitchNames.has(p)&&n(v)))return null;
   const valid=(ids,catalogue)=>Array.isArray(ids)&&ids.every(id=>typeof id==='string'&&Object.hasOwn(catalogue,id));
   if(!valid(s.deck,cards)||!s.deck.length||!valid(s.items,items)||!valid(s.choices,s.phase==='itemReward'?items:cards))return null;
+  if(!s.rewardKinds||typeof s.rewardKinds!=='object'||Array.isArray(s.rewardKinds)||!Object.entries(s.rewardKinds).every(([k,v])=>Object.hasOwn(cards,k)&&['combo','counter','magic','fit','pivot','neutral','scout'].includes(v)))return null;
   const uids=new Set();
   for(const key of saveLists){
    if(!Array.isArray(s[key]))return null;

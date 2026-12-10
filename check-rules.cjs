@@ -6,7 +6,7 @@ const context=vm.createContext({console,assert,fixedOldPatterns});vm.runInContex
 let g;function setup(ids=[],itemIds=[]){g=new Game(0);Object.defineProperty(g,'sEnemy',{get:()=>g.school.batters[g.s.batter]||g.school.batters[0]});g.s.phase='play';g.s.choices=[];g.s.enemy=10000;g.s.hand=ids.map(id=>g.instance(id));g.s.draw=[];g.s.discard=[];g.s.energy=30;g.intent=()=>{const row=fixedOldPatterns[g.s.batter], [raw,count=1]=row[(g.s.turn-1)%row.length],hit=raw?raw+g.s.enemyBonus:0;return {name:'fixture',hit,firstHit:Math.max(0,hit-g.s.foeWeak),count}};for(const id of itemIds)g.acquire(id);return g}
 function use(id){const c=g.s.hand.find(c=>c.id===id);assert.ok(c,'missing '+id);assert.ok(g.play(c.uid),'unplayable '+id)}
 function damage(id){const before=g.s.enemy;use(id);return before-g.s.enemy}
-assert.equal(Object.keys(cards).length,44);assert.equal(Object.keys(items).length,19);assert.equal(new Game().s.deck.length,10);
+assert.equal(Object.keys(cards).length,46);assert.equal(Object.keys(items).length,19);assert.equal(new Game().s.deck.length,10);
 setup(['fast','two','repeat']);assert.equal(damage('fast'),6);assert.equal(damage('two'),14);assert.equal(damage('repeat'),10);assert.equal(g.s.last,'패스트볼');g.endTurn();assert.equal(g.s.last,'패스트볼');
 setup(['slider','fast','slider','change','curve','sinker','guard','splitter']);assert.equal(damage('slider'),5);use('fast');assert.equal(damage('slider'),10);use('change');assert.equal(g.s.shield,5);g.s.draw=[g.instance('fast')];use('curve');assert.ok(g.s.hand.some(c=>c.id==='fast'));use('sinker');assert.equal(g.s.shield,9);use('guard');assert.equal(damage('splitter'),18);
 setup(['doubleplay']);use('doubleplay');g.endTurn();assert.ok(g.s.turnDouble);g.s.hand=[g.instance('fast')];assert.equal(g.damage('fast'),12);g.endTurn();assert.ok(!g.s.turnDouble);
@@ -16,7 +16,7 @@ setup(['doubleplay']);g.s.batter=8;g.s.turn=2;use('doubleplay');g.endTurn();asse
 setup(['organize','strong']);use('organize');use('strong');g.endTurn();assert.equal(g.s.shield,5);g.endTurn();assert.equal(g.s.shield,0);
 setup(['dive']);use('dive');assert.equal(g.s.shield,15);assert.equal(g.s.exile.length,0);assert.equal(g.s.discard[0].id,'dive');g.endTurn();assert.ok(g.s.hand.some(c=>c.id==='dive'));
 setup(['organize','dive']);use('organize');use('dive');g.endTurn();assert.equal(g.s.shield,12);g.endTurn();assert.equal(g.s.shield,0);
-setup(['organize','dive'],['textbook']);use('organize');use('dive');g.endTurn();assert.equal(g.s.shield,15);
+setup(['organize','dive'],['textbook']);use('organize');use('dive');g.endTurn();assert.equal(g.s.shield,12);
 setup(['organize','dive']);g.s.batter=1;use('organize');use('dive');g.endTurn();assert.equal(g.s.shield,20);
 for(let trial=0;trial<100;trial++){setup();assert.ok(g.s.deck.includes('fast')&&g.s.deck.includes('guard'));g.win();assert.equal(g.s.choices.length,3);assert.equal(new Set(g.s.choices).size,3);assert.ok(g.s.choices.every(id=>id!=='fast'&&id!=='guard'));assert.equal(g.reward('fast'),false);assert.equal(g.reward('guard'),false);}
 setup(['shake','guard']);g.s.draw=[g.instance('fast'),g.instance('two')];use('shake');assert.equal(g.s.hand.length,3);assert.equal(g.s.phase,'discard');assert.equal(g.endTurn(),false);g.choose(g.s.hand[0].uid);assert.equal(g.s.phase,'play');assert.equal(g.s.hand.length,2);
@@ -37,7 +37,11 @@ use('change');assert.equal(g.s.energy,27);assert.equal(g.s.draw.length,1);assert
 g.endTurn();assert.equal(g.s.last,'체인지업');assert.equal(g.s.comboUsed,false);
 g.s.hand=[g.instance('fast')];g.s.draw=[g.instance('guard')];
 use('fast');assert.equal(g.s.energy,3);assert.equal(g.s.comboUsed,true);assert.equal(g.s.draw.length,0);
-setup(['guard','guard'],['gold','textbook']);use('guard');assert.equal(g.s.shield,7);use('guard');assert.equal(g.s.shield,12);g.endTurn();assert.equal(g.s.shield,3);
+setup(['guard','guard'],['gold','textbook']);use('guard');assert.equal(g.s.shield,5);use('guard');assert.equal(g.s.shield,10);g.endTurn();assert.equal(g.s.shield,0);assert.ok(g.s.lastFullBlock);
+g.s.hand=['fast','curve','change'].map(id=>g.instance(id));assert.equal(g.cost(cards.fast,g.s.hand[0].uid),1);assert.equal(g.cost(cards.curve,g.s.hand[1].uid),0);assert.equal(damage('fast'),11);g.s.draw=[g.instance('guard')];assert.equal(damage('curve'),6);assert.equal(g.s.hand[1].id,'guard');assert.equal(g.cost(cards.change,g.s.hand[0].uid),1);
+setup(['strong','guard'],['gold','textbook']);g.s.batter=0;g.s.turn=2;use('strong');g.endTurn();assert.equal(g.s.hp,56);assert.ok(g.s.goldReady);assert.equal(g.s.lastFullBlock,false);g.s.hand=[g.instance('curve')];assert.equal(g.damage('curve'),11);assert.equal(g.cost(cards.curve,g.s.hand[0].uid),1);
+setup(['guard','fast','slider'],['spikes']);assert.equal(g.damage('fast'),6);use('guard');assert.equal(damage('fast'),12);assert.equal(damage('slider'),10);
+setup(['guard','fast'],['spikes']);assert.equal(damage('fast'),6);use('guard');assert.equal(g.s.shield,5);
 setup([],['band']);assert.equal(g.s.maxHp,70);assert.equal(g.s.hp,70);assert.equal(g.acquire('band'),false);
 setup(['fast'],['jacket']);g.s.hp=59;g.s.enemy=6;use('fast');assert.equal(g.s.hp,60);assert.equal(g.s.phase,'reward');
 setup([],['captain']);g.s.hp=20;g.s.batter=8;g.s.turn=2;g.endTurn();assert.equal(g.s.hp,12);assert.ok(g.s.captainUsed); // 6 damage -> trigger, block 10 of remaining 12
@@ -106,7 +110,7 @@ setup(['catcherBlock']);g.s.batter=3;assert.equal(g.blockPreview('catcherBlock')
 setup(['moundVisit']);assert.ok(!g.canPlay(g.s.hand[0].uid));g.s.batter=1;g.s.hp=50;g.s.draw=Array.from({length:6},()=>g.instance('fast'));use('moundVisit');g.endTurn();assert.equal(g.s.hp,54);assert.equal(g.s.hand.length,6);
 setup(['signSwap','two','two']);use('signSwap');assert.equal(g.s.phase,'discount');const target=g.s.hand[0].uid;g.choose(target);assert.equal(g.cost(cards.two,target),1);assert.equal(g.cost(cards.two,g.s.hand[1].uid),2);g.endTurn();assert.equal(g.cost(cards.two,target),2);
 setup(['lowSinker','guard','lowSinker']);use('lowSinker');assert.equal(g.s.shield,2);use('guard');use('lowSinker');assert.equal(g.s.shield,13);
-setup(['guard','guard'],['mitt','spikes','gold']);use('guard');assert.equal(g.s.shield,9);g.s.draw=Array.from({length:12},()=>g.instance('guard'));g.endTurn();assert.equal(g.s.hand.length,6);assert.ok(g.s.mittUsed);g.s.shield=50;g.endTurn();assert.equal(g.s.hand.length,5);assert.equal(g.blockPreview('guard'),7);
+setup(['guard','guard'],['mitt','spikes','gold']);g.s.shield=3;use('guard');assert.equal(g.s.shield,8);g.s.draw=Array.from({length:12},()=>g.instance('guard'));g.endTurn();assert.equal(g.s.hand.length,6);assert.ok(g.s.mittUsed);g.s.shield=50;g.endTurn();assert.equal(g.s.hand.length,5);assert.equal(g.blockPreview('guard'),5);
 setup(['fast','curve','fast','curve'],['tape']);use('fast');use('curve');assert.equal(g.s.shield,3);use('fast');use('curve');assert.equal(g.s.shield,3);
 setup(['fast'],['towel']);g.s.school=1;g.s.batter=2;g.s.enemy=4;g.s.hp=50;use('fast');assert.equal(g.s.hp,54);g.reward();assert.equal(g.s.phase,'dugout');assert.ok(g.restStop('heal'));assert.equal(g.s.hp,60);
 setup([],['brush']);g.s.batter=2;g.s.hp=40;g.s.enemy=0;g.win();g.reward();assert.equal(g.s.phase,'brush');assert.ok(!g.restStop('heal'));assert.ok(g.restStop('remove','fast'));assert.equal(g.s.deck.length,9);assert.equal(g.s.phase,'itemReward');assert.equal(g.s.hp,55);
@@ -153,12 +157,45 @@ setup(['thunderSinker']);g.s.batter=1;g.s.shield=20;assert.equal(g.damage('thund
 setup(['eclipseFork']);g.s.hp=18;g.s.enemyShield=6;assert.equal(damage('eclipseFork'),2);assert.equal(g.s.hp,20);assert.equal(g.s.exile[0].id,'eclipseFork');
 setup(['eclipseFork']);g.s.hp=19;use('eclipseFork');assert.equal(g.s.hp,19);
 setup(['eclipseFork']);g.s.hp=10;g.s.enemy=2;use('eclipseFork');assert.equal(g.s.hp,12);
-const offered=new Set();let regular=0;
- for(let seed=0;seed<500;seed++){const test=new Game(seed);test.begin();test.startItem(test.s.choices[0]);test.s.enemy=0;test.win();
- assert.equal(test.s.phase,'reward');assert.equal(test.s.choices.length,3);
- const magic=test.s.choices.find(id=>cards[id].magic);for(const id of test.s.choices)if(cards[id].magic)offered.add(id);
- if(magic){regular++;assert.ok(test.reward(magic));assert.ok(test.s.deck.includes(magic));assert.equal(test.s.school,0);assert.equal(test.s.batter,1);}
+
+assert.equal(Object.keys(cardFamily).length,Object.keys(cards).length);
+assert.equal(Object.values(buildFamilies).flatMap(f=>f.ids).length,Object.keys(cards).length);
+for(const id of Object.keys(cards))assert.ok(cardFamily[id],id);
+setup(['counterFast','guard','strong']);assert.equal(damage('counterFast'),5);use('strong');assert.ok(g.endTurn());assert.ok(g.s.lastFullBlock);g.s.hand=[g.instance('counterFast')];assert.equal(damage('counterFast'),12);
+setup(['counterFast']);g.s.batter=1;assert.ok(g.endTurn());assert.equal(g.s.lastFullBlock,false);g.s.hand=[g.instance('counterFast')];assert.equal(damage('counterFast'),5);
+setup(['counterFast']);g.s.shield=7;assert.ok(g.endTurn());assert.equal(g.s.lastFullBlock,false);g.s.hand=[g.instance('counterFast')];assert.equal(damage('counterFast'),5);
+setup(['emberChange','emberChange','fast','meteorFast','ghostSlider']);
+assert.equal(damage('emberChange'),4);assert.equal(g.s.shield,3);assert.equal(g.s.charge,2);assert.equal(damage('emberChange'),4);assert.equal(g.s.charge,3);
+assert.equal(damage('fast'),6);assert.equal(g.s.charge,3);
+assert.ok(g.endTurn());assert.equal(g.s.charge,3);g.s.hand=['meteorFast','ghostSlider'].map(id=>g.instance(id));
+assert.ok(saveRun(g,memory));assert.equal(loadRun(memory).s.charge,3);
+g.s.enemyShield=5;assert.equal(g.damagePreview('meteorFast'),'18');assert.equal(damage('meteorFast'),18);
+assert.equal(g.s.charge,0);assert.equal(damage('ghostSlider'),4);
+g.s.charge=3;g.s.lastFullBlock=true;g.battle();assert.equal(g.s.charge,0);assert.equal(g.s.lastFullBlock,false);
+const offered=new Set();
+for(let seed=0;seed<512;seed++){
+ const t=new Game(seed);t.begin();t.startItem(t.s.choices[0]);
+ for(const first of [true,false]){
+  t.win();assert.equal(t.s.phase,'reward');assert.deepEqual(t.s.choices.map(id=>t.s.rewardKinds[id]),['combo','counter','magic']);
+  assert.equal(new Set(t.s.choices).size,3);
+  const id=t.s.choices[2];if(first)assert.equal(id,'emberChange');else assert.ok(cards[id].magic);
+  assert.ok(t.reward(id));
  }
- assert.equal(offered.size,6);assert.ok(regular>100&&regular<500);
- console.log('PASS: 44 cards, 19 items, legacy combat, six magic effects all six in regular rewards, all 8 routes, 18 batters, 3 dugouts, scaled actions and six bosses');
+ t.win();const s=t.s;
+ assert.ok(t.nextSchool.counters.includes(s.recommendedCard));assert.equal(s.rewardKinds[s.recommendedCard],'scout');
+ assert.equal(cardFamily[s.choices.find(id=>s.rewardKinds[id]==='fit')],'magic');
+ assert.notEqual(cardFamily[s.choices.find(id=>s.rewardKinds[id]==='pivot')],'magic');
+ assert.ok(saveRun(t,memory));assert.deepEqual(loadRun(memory).s.choices,s.choices);
+ t.s.school=1;t.s.batter=0;t.battle();
+ t.s.deck.push('counterFast','catcherBlock','strong');t.win();
+ assert.deepEqual(t.s.choices.map(id=>t.s.rewardKinds[id]),['fit','pivot','neutral']);
+ assert.equal(cardFamily[t.s.choices[0]],'counter');
+ assert.notEqual(cardFamily[t.s.choices[1]],'counter');
+ for(const build of ['combo','counter','magic']){
+   t.s.deck=[...starterDeck,...buildFamilies[build].ids.slice(-2)];
+   t.win();for(const id of t.s.choices)if(cards[id].magic)offered.add(id);
+ }
+}
+assert.equal(offered.size,6);
+console.log('PASS: 46 cards, 19 items; existing rules and 8 routes, 512 seeds, early rewards, pivot, counter, ember spending, and isolated save round trip');
 `,context);
