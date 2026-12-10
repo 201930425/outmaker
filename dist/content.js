@@ -43,7 +43,6 @@ const ordinaryTemplates={
  strikeout:{name:'삼구삼진',type:'tactic',describe:n=>`이번 턴 서로 다른 구종을 ${n.requiredPitches}종 이상 던졌다면 피해 ${n.damage}. 조건 충족 후 사용.`},
  catcherBlock:{name:'포수의 블로킹',type:'defense',describe:n=>`수비력 ${n.block}. 상대가 연타를 예고했다면 수비력 +${n.multiBlock}.`},
  moundVisit:{name:'마운드 방문',type:'tactic',exhaust:true,describe:n=>`상대가 공격하지 않는 턴에만 사용. 스태미나 ${n.heal} 회복, 다음 턴 카드 ${n.nextDraw}장 추가. 소멸.`},
- signSwap:{name:'사인 교환',type:'tactic',describe:n=>`손패 구종 카드 1장을 선택합니다. 이번 턴 그 카드의 비용 -${n.discount}. 중첩 가능, 최소 0.`},
  lowSinker:{name:'낮게 제구',type:'pitch',pitch:'싱커',describe:n=>`피해 ${n.damage}. 수비력 ${n.block}. 이번 턴 수비 카드를 먼저 사용했다면 수비력 ${n.block+n.defenseBonus}.`},
  counterFast:{name:'역습 포심',type:'pitch',pitch:'패스트볼',art:'card-art/fast.webp',describe:n=>`피해 ${n.damage}. 직전 상대 턴의 공격 피해를 모두 막았으면 +${n.bonusDamage}.`},
  emberChange:{name:'불씨 체인지업',type:'pitch',pitch:'체인지업',art:'card-art/change.webp',describe:n=>`피해 ${n.damage}, 수비력 ${n.block}. 불씨 +${n.chargeGain}(최대 ${buildTuning.chargeCap}). 다음 마구가 전부 소모해 불씨당 피해 +${buildTuning.chargeDamage}.`},
@@ -92,7 +91,6 @@ const cards = {
  strikeout:buildCard('strikeout'),
  catcherBlock:buildCard('catcherBlock'),
  moundVisit:buildCard('moundVisit'),
- signSwap:buildCard('signSwap'),
  lowSinker:buildCard('lowSinker'),
  ghostSlider:buildCard('ghostSlider'),
  echoCurve:buildCard('echoCurve'),
@@ -106,7 +104,7 @@ const cards = {
 };
 // Primary reward families; mechanical synergies can cross families.
 const buildFamilies={
- combo:{label:'구종 연계',ids:'slider change curve dropCurve bait strikeout tempo signSwap brawl'.split(' '),itemIds:['timer','analysis','sign','notebook','tape']},
+ combo:{label:'구종 연계',ids:'slider change curve dropCurve bait strikeout tempo brawl'.split(' '),itemIds:['timer','analysis','sign','notebook','tape']},
  counter:{label:'수비·역습',ids:'sinker splitter strong organize doubleplay dive clutch extreme catcherBlock lowSinker tideChange thunderSinker pickoff counterFast'.split(' '),itemIds:['mitt','gold','spikes','textbook']},
  magic:{label:'마구·축적',ids:'emberChange ghostSlider echoCurve meteorFast eclipseFork'.split(' '),itemIds:[]},
  neutral:{label:'범용',ids:'fast two repeat guard shake power aggressive grip training crisis breathe knuckleCurve knuckle rest fork inside firstStrike moundVisit'.split(' '),itemIds:[]},
@@ -114,7 +112,7 @@ const buildFamilies={
 const cardFamily=Object.fromEntries(Object.entries(buildFamilies).flatMap(([family,{ids}])=>ids.map(id=>[id,family])));
 const firstSchoolOffers=[
  {combo:['curve','dropCurve','bait'],counter:['counterFast'],magic:['emberChange']},
- {combo:['strikeout','change','signSwap'],counter:['catcherBlock','strong','organize'],magic:['meteorFast','ghostSlider','echoCurve','eclipseFork']}
+ {combo:['strikeout','change','tempo'],counter:['catcherBlock','strong','organize'],magic:['meteorFast','ghostSlider','echoCurve','eclipseFork']}
 ];
 const items = {
  weight:{name:'웨이트 볼',build:'강속구',text:'모든 패스트볼 피해 +2.'},

@@ -42,7 +42,7 @@ class Game {
  const gold=this.has('gold')&&s.goldReady,spikes=this.has('spikes')&&s.turn===1&&s.defenseCount>0;
  return {gold,spikes,bonus:(gold?counterItemTuning.goldDamage:0)+(spikes?counterItemTuning.spikesDamage:0)};
  }
- canPlay(uid){const s=this.s,c=cards[s.hand.find(x=>x.uid===uid)?.id];if(!c||s.phase!=='play'||s.energy<this.cost(c,uid))return false;if(s.defenseLocked&&c.type==='defense')return false;if((c.upgrade||c===cards.signSwap)&&!s.hand.some(x=>cards[x.id].pitch))return false;if(c===cards.strikeout&&s.usedPitches.length<c.requiredPitches)return false;if(c===cards.moundVisit&&this.intent().hit)return false;if(c===cards.breathe&&s.hand.length<2)return false;return true}
+ canPlay(uid){const s=this.s,c=cards[s.hand.find(x=>x.uid===uid)?.id];if(!c||s.phase!=='play'||s.energy<this.cost(c,uid))return false;if(s.defenseLocked&&c.type==='defense')return false;if(c.upgrade&&!s.hand.some(x=>cards[x.id].pitch))return false;if(c===cards.strikeout&&s.usedPitches.length<c.requiredPitches)return false;if(c===cards.moundVisit&&this.intent().hit)return false;if(c===cards.breathe&&s.hand.length<2)return false;return true}
  hits(id){return id==='repeat'&&this.s.last==='패스트볼'?cards.repeat.repeatHits:1}
  rawDamage(id,base=cards[id].damage){const s=this.s,c=cards[id];if(id==='brawl')return s.pitchCount*c.damagePerPitch;if(id==='strikeout')return c.damage;if(!c.pitch)return 0;const combo=!!s.last&&s.last!==c.pitch,fast=c.pitch==='패스트볼';let n=base+(s.buffs[c.pitch]||0)+s.nextPitchBonus+(this.gearPitch(c)?.bonus||0);
  if(fast)n+=s.power+(this.has('weight')?2:0)+(this.has('gun')&&s.fastCount===2?8:0);
@@ -79,14 +79,14 @@ class Game {
  if(id==='aggressive'){s.aggressive=true;s.vulnerable=true}if(id==='clutch')s.clutch=true;if(id==='crisis')s.crisis+=c.nextEnergy;
  if(id==='extreme')s.lockNext=true;if(id==='pickoff')s.nextPitchBonus+=c.bonusDamage;if(id==='inside')s.enemyBonus+=c.enemyHitBonus;
  if(id==='rest')this.heal(c.heal);if(id==='moundVisit'){this.heal(c.heal);s.visitDraw+=c.nextDraw}if(id==='strikeout'){s.message='삼구삼진 — 피해 '+damage+blockedNote}
- if(id==='signSwap'){s.phase='discount';s.selection=null;s.message='이번 턴 비용을 낮출 구종 카드를 고르세요.'}
  if(id==='brawl'){s.message=`밴치클리어링 — 구종 ${s.pitchCount}장 × ${c.damagePerPitch} · 피해 ${damage}${blockedNote}`}
  if(c.upgrade){s.phase='upgrade';s.selection={amount:c.upgrade+(this.has('practice')?1:0)};s.message='강화할 구종을 손패에서 선택하세요.'}
  if(id==='shake'){this.draw(c.drawCards);if(s.hand.length){s.phase='discard';s.selection={energy:0};s.message='버릴 카드 1장을 선택하세요.'}}
  if(id==='breathe'){s.phase='discard';s.selection={energy:c.bonusEnergy};s.message=`버릴 카드 1장을 선택하면 행동력 ${c.bonusEnergy}을 얻습니다.`}
  (c.exhaust?s.exile:s.discard).push(card);if(s.enemy===0)this.win();return true}
  choose(uid){const s=this.s,i=s.hand.findIndex(c=>c.uid===uid);if(i<0)return false;if(s.phase==='discard'){const [c]=s.hand.splice(i,1);s.discard.push(c);s.energy+=s.selection.energy;s.message=`${cards[c.id].name} 버리기 완료`}
- else if(s.phase==='discount'){const c=s.hand[i];if(!cards[c.id].pitch)return false;s.discounts[uid]=(s.discounts[uid]||0)+cards.signSwap.discount;s.message=`${cards[c.id].name} 비용 -${cards.signSwap.discount} · 이번 턴`}
+ // Only runs saved with the retired Sign Swap card can enter this phase.
+ else if(s.phase==='discount'){const c=s.hand[i];if(!cards[c.id].pitch)return false;s.discounts[uid]=(s.discounts[uid]||0)+1;s.message=`${cards[c.id].name} 비용 -1 · 이번 턴`}
  else if(s.phase==='upgrade'){const c=cards[s.hand[i].id];if(!c.pitch)return false;s.buffs[c.pitch]=(s.buffs[c.pitch]||0)+s.selection.amount;s.message=`${c.pitch} 피해 +${s.selection.amount} — 이번 전투 동안 유지`}
  else return this.play(uid);s.selection=null;s.phase='play';return true}
  incoming(){const s=this.s,a=this.intent();let hp=s.hp,shield=s.shield,damage=0,blockedTotal=0,trigger=false;

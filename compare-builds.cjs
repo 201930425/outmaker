@@ -4,7 +4,7 @@ vm.runInNewContext(source+`
 const priorities={
  combo:['dropCurve','curve','bait','strikeout','brawl','change','slider','echoCurve','lowSinker','sinker','rest','crisis','firstStrike'],
  counter:['counterFast','thunderSinker','catcherBlock','doubleplay','strong','lowSinker','splitter','organize','clutch','tideChange','sinker','dive','rest','crisis','pickoff'],
- magic:['emberChange','meteorFast','echoCurve','ghostSlider','eclipseFork','tideChange','thunderSinker','signSwap','firstStrike','moundVisit','rest','sinker','strong'],
+ magic:['emberChange','meteorFast','echoCurve','ghostSlider','eclipseFork','tideChange','thunderSinker','tempo','firstStrike','moundVisit','rest','sinker','strong'],
 };
 const gear={combo:['timer','analysis','notebook','sign','tape','jacket'],counter:['mitt','textbook','gold','spikes','jacket','band'],magic:['practice','scouting','weight','rosin','jacket','band']};
 function playRun(seed,style,forcedItem){

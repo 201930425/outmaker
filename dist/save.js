@@ -3,6 +3,24 @@ const runKey='outmaker.buildlab.run.v1';
 const saveLists=['hand','draw','discard','exile'];
 const phases=new Set(['play','discard','upgrade','discount','reward','dugout','brush','itemReward','over','won']);
 const pitchNames=new Set(Object.values(cards).map(card=>card.pitch).filter(Boolean));
+// Old runs keep their deck size, pile order, card instance IDs, and pending selections.
+function migrateRetiredCard(s){
+ const old='signSwap', replacement='tempo';
+ if(Array.isArray(s.deck))s.deck=s.deck.map(id=>id===old?replacement:id);
+ for(const key of saveLists){
+  if(Array.isArray(s[key]))for(const card of s[key])if(card?.id===old)card.id=replacement;
+ }
+ let offer;
+ if(s.phase==='reward'&&Array.isArray(s.choices)&&s.choices.includes(old)){
+  offer=[replacement,'change','strikeout','curve','dropCurve','bait'].find(id=>!s.choices.includes(id));
+  s.choices=s.choices.map(id=>id===old?offer:id);
+  if(s.recommendedCard===old)s.recommendedCard=offer;
+ }
+ if(s.rewardKinds&&Object.hasOwn(s.rewardKinds,old)){
+  if(offer)s.rewardKinds[offer]=s.rewardKinds[old];
+  delete s.rewardKinds[old];
+ }
+}
 function loadRun(storage){
  try{
   storage??=localStorage;
@@ -20,6 +38,7 @@ function loadRun(storage){
    (s.enemyShield!==undefined&&!n(s.enemyShield))||s.hp>s.maxHp||s.maxHp<=0||typeof s.testing!=='boolean'||typeof s.message!=='string'||
    (s.last!==null&&!pitchNames.has(s.last))||!Array.isArray(s.usedPitches)||!s.usedPitches.every(p=>pitchNames.has(p))||
    !s.buffs||typeof s.buffs!=='object'||Array.isArray(s.buffs)||!Object.entries(s.buffs).every(([p,v])=>pitchNames.has(p)&&n(v)))return null;
+  migrateRetiredCard(s);
   const valid=(ids,catalogue)=>Array.isArray(ids)&&ids.every(id=>typeof id==='string'&&Object.hasOwn(catalogue,id));
   if(!valid(s.deck,cards)||!s.deck.length||!valid(s.items,items)||!valid(s.choices,s.phase==='itemReward'?items:cards))return null;
   if(!s.rewardKinds||typeof s.rewardKinds!=='object'||Array.isArray(s.rewardKinds)||!Object.entries(s.rewardKinds).every(([k,v])=>Object.hasOwn(cards,k)&&['combo','counter','magic','fit','pivot','neutral','scout'].includes(v)))return null;

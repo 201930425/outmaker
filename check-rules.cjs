@@ -6,7 +6,7 @@ const context=vm.createContext({console,assert,fixedOldPatterns});vm.runInContex
 let g;function setup(ids=[],itemIds=[]){g=new Game(0);Object.defineProperty(g,'sEnemy',{get:()=>g.school.batters[g.s.batter]||g.school.batters[0]});g.s.phase='play';g.s.choices=[];g.s.enemy=10000;g.s.hand=ids.map(id=>g.instance(id));g.s.draw=[];g.s.discard=[];g.s.energy=30;g.intent=()=>{const row=fixedOldPatterns[g.s.batter], [raw,count=1]=row[(g.s.turn-1)%row.length],hit=raw?raw+g.s.enemyBonus:0;return {name:'fixture',hit,firstHit:Math.max(0,hit-g.s.foeWeak),count}};for(const id of itemIds)g.acquire(id);return g}
 function use(id){const c=g.s.hand.find(c=>c.id===id);assert.ok(c,'missing '+id);assert.ok(g.play(c.uid),'unplayable '+id)}
 function damage(id){const before=g.s.enemy;use(id);return before-g.s.enemy}
-assert.equal(Object.keys(cards).length,46);assert.equal(Object.keys(items).length,19);assert.equal(new Game().s.deck.length,10);
+assert.equal(Object.keys(cards).length,45);assert.equal(Object.keys(items).length,19);assert.equal(new Game().s.deck.length,10);
 setup(['fast','two','repeat']);assert.equal(damage('fast'),6);assert.equal(damage('two'),14);assert.equal(damage('repeat'),10);assert.equal(g.s.last,'패스트볼');g.endTurn();assert.equal(g.s.last,'패스트볼');
 setup(['slider','fast','slider','change','curve','sinker','guard','splitter']);assert.equal(damage('slider'),5);use('fast');assert.equal(damage('slider'),10);use('change');assert.equal(g.s.shield,5);g.s.draw=[g.instance('fast')];use('curve');assert.ok(g.s.hand.some(c=>c.id==='fast'));use('sinker');assert.equal(g.s.shield,9);use('guard');assert.equal(damage('splitter'),18);
 setup(['doubleplay']);use('doubleplay');g.endTurn();assert.ok(g.s.turnDouble);g.s.hand=[g.instance('fast')];assert.equal(g.damage('fast'),12);g.endTurn();assert.ok(!g.s.turnDouble);
@@ -108,7 +108,6 @@ setup(['firstStrike','firstStrike']);assert.equal(damage('firstStrike'),8);asser
 setup(['strikeout','fast','curve']);assert.ok(!g.canPlay(g.s.hand[0].uid));use('fast');use('curve');assert.equal(damage('strikeout'),9);
 setup(['catcherBlock']);g.s.batter=3;assert.equal(g.blockPreview('catcherBlock'),8);use('catcherBlock');assert.equal(g.s.shield,8);
 setup(['moundVisit']);assert.ok(!g.canPlay(g.s.hand[0].uid));g.s.batter=1;g.s.hp=50;g.s.draw=Array.from({length:6},()=>g.instance('fast'));use('moundVisit');g.endTurn();assert.equal(g.s.hp,54);assert.equal(g.s.hand.length,6);
-setup(['signSwap','two','two']);use('signSwap');assert.equal(g.s.phase,'discount');const target=g.s.hand[0].uid;g.choose(target);assert.equal(g.cost(cards.two,target),1);assert.equal(g.cost(cards.two,g.s.hand[1].uid),2);g.endTurn();assert.equal(g.cost(cards.two,target),2);
 setup(['lowSinker','guard','lowSinker']);use('lowSinker');assert.equal(g.s.shield,2);use('guard');use('lowSinker');assert.equal(g.s.shield,13);
 setup(['guard','guard'],['mitt','spikes','gold']);g.s.shield=3;use('guard');assert.equal(g.s.shield,8);g.s.draw=Array.from({length:12},()=>g.instance('guard'));g.endTurn();assert.equal(g.s.hand.length,6);assert.ok(g.s.mittUsed);g.s.shield=50;g.endTurn();assert.equal(g.s.hand.length,5);assert.equal(g.blockPreview('guard'),5);
 setup(['fast','curve','fast','curve'],['tape']);use('fast');use('curve');assert.equal(g.s.shield,3);use('fast');use('curve');assert.equal(g.s.shield,3);
@@ -172,6 +171,29 @@ assert.ok(saveRun(g,memory));assert.equal(loadRun(memory).s.charge,3);
 g.s.enemyShield=5;assert.equal(g.damagePreview('meteorFast'),'18');assert.equal(damage('meteorFast'),18);
 assert.equal(g.s.charge,0);assert.equal(damage('ghostSlider'),4);
 g.s.charge=3;g.s.lastFullBlock=true;g.battle();assert.equal(g.s.charge,0);assert.equal(g.s.lastFullBlock,false);
+{
+assert.ok(!Object.hasOwn(cards,'signSwap'));
+const legacy=new Game(39);legacy.begin();legacy.startItem(legacy.s.choices[0]);
+legacy.s.deck.push('signSwap');
+const oldCard=legacy.instance('signSwap');legacy.s.discard.push(oldCard);
+legacy.s.phase='discount';
+assert.ok(saveRun(legacy,memory));
+const migrated=loadRun(memory);
+assert.equal(migrated.s.phase,'discount');
+assert.equal(migrated.s.deck.length,legacy.s.deck.length);
+assert.equal(migrated.s.deck.at(-1),'tempo');
+assert.equal(migrated.s.discard.at(-1).id,'tempo');
+assert.equal(migrated.s.discard.at(-1).uid,oldCard.uid);
+const pitch=migrated.s.hand.find(c=>cards[c.id].pitch);
+assert.ok(migrated.choose(pitch.uid));assert.equal(migrated.s.discounts[pitch.uid],1);
+legacy.s.phase='reward';legacy.s.choices=['signSwap','tempo','strong'];
+legacy.s.rewardKinds={signSwap:'combo',tempo:'pivot',strong:'counter'};
+assert.ok(saveRun(legacy,memory));
+const legacyReward=loadRun(memory);
+assert.deepEqual(legacyReward.s.choices,['change','tempo','strong']);
+assert.equal(legacyReward.s.rewardKinds.change,'combo');
+assert.ok(legacyReward.reward('change'));
+}
 const offered=new Set();
 for(let seed=0;seed<512;seed++){
  const t=new Game(seed);t.begin();t.startItem(t.s.choices[0]);
@@ -197,5 +219,5 @@ for(let seed=0;seed<512;seed++){
  }
 }
 assert.equal(offered.size,6);
-console.log('PASS: 46 cards, 19 items; existing rules and 8 routes, 512 seeds, early rewards, pivot, counter, ember spending, and isolated save round trip');
+console.log('PASS: 45 cards, 19 items; existing rules and 8 routes, 512 seeds, early rewards, pivot, counter, ember spending, and old-save migration');
 `,context);

@@ -92,9 +92,8 @@ function phaseDialog(){const s=game.s;if(s.phase==='bracket'){bracketScreen(true
  $('equipmentBack').onclick=()=>{if(game.backToBracket()){render();phaseDialog()}};
  document.querySelectorAll('[data-start-item]').forEach(b=>b.onclick=()=>{if(game.startItem(b.dataset.startItem)){$('modal').close();render()}});
  }else if(s.phase==='reward'){
- const rewardLabels={fit:'덱 방향 이어가기',pivot:'다른 방향 열기',neutral:'범용',scout:'다음 학교 대비',combo:'구종 연계',counter:'수비·역습',magic:'마구·축적'};
  const next=game.isLastBatter?game.nextSchool:null;
- show(`<span class="eyebrow">BATTER OUT</span><h2>${next?'라운드 클리어 · 카드 보상':'다음 승부를 위한 선택'}</h2><p>카드 1장을 덱에 추가하거나 건너뛰세요. ${s.school===0&&s.batter<2?'세 가지 방향 중 하나를 골라보세요.':'보상 표시는 제안이에요. 언제든 덱 방향을 바꿀 수 있습니다.'}</p>${next?`<div class="next-school" id="nextSchool"><strong>다음 상대 · ${next.name} / ${next.style}</strong><span>${next.plan}</span></div>`:''}<div class="choices">${s.choices.map(id=>`<button class="card ${cards[id].type} ${cardTone(cards[id])}" data-reward="${id}">${cardHTML(id)}<span class="reward-recommend build-tag" data-build="${s.rewardKinds[id]}">${rewardLabels[s.rewardKinds[id]]||''}${['fit','pivot'].includes(s.rewardKinds[id])?' · '+buildFamilies[cardFamily[id]].label:''}</span></button>`).join('')}</div><button class="action" id="skip">건너뛰기</button>`);
+ show(`<span class="eyebrow">BATTER OUT</span><h2>${next?'라운드 클리어 · 카드 보상':'다음 승부를 위한 선택'}</h2><p>카드 1장을 덱에 추가하거나 건너뛰세요.</p>${next?`<div class="next-school" id="nextSchool"><strong>다음 상대 · ${next.name} / ${next.style}</strong><span>${next.plan}</span></div>`:''}<div class="choices">${s.choices.map(id=>`<button class="card ${cards[id].type} ${cardTone(cards[id])}" data-reward="${id}">${cardHTML(id)}</button>`).join('')}</div><button class="action" id="skip">건너뛰기</button>`);
  document.querySelectorAll('[data-reward]').forEach(b=>b.onclick=()=>reward(b.dataset.reward));$('skip').onclick=()=>reward();
  }else if(s.phase==='dugout'||s.phase==='brush'){
  const brush=s.phase==='brush',removable=new Set(game.removable(brush)),counts=new Map();

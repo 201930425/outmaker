@@ -37,7 +37,6 @@ const cardTuning = {
   "strikeout": {"cost": 1, "requiredPitches": 2, "damage": 9},
   "catcherBlock": {"cost": 1, "block": 4, "multiBlock": 4},
   "moundVisit": {"cost": 1, "heal": 4, "nextDraw": 1},
-  "signSwap": {"cost": 1, "discount": 1},
   "lowSinker": {"cost": 1, "damage": 4, "block": 2, "defenseBonus": 4},
   "ghostSlider": {"cost": 1, "damage": 4, "pierce": 5},
   "echoCurve": {"cost": 1, "damage": 5, "echoDamage": 4},
