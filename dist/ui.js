@@ -1,15 +1,27 @@
 const $=id=>document.getElementById(id);
 const restoredGame=loadRun();
 let game=restoredGame||new Game(),flashTimer,restoredNotice=!!restoredGame,homeVisible=true;
-const typeName={pitch:'구종',defense:'수비',tactic:'전술'};
+const cardMarks={
+ pitch:['패스트볼','M2 6h8M4 9h6M6 3h4m0 0 2 3-2 3'],
+ breaking:['변화구','M2 3h3a4 4 0 0 1 4 4v3m-2-2 2 2 2-2'],
+ defense:['수비','M6 1 2 3v3c0 2 2 4 4 5 2-1 4-3 4-5V3L6 1Z'],
+ tactic:['전술','M3 2h6v8H3zM5 5h2m-2 2h2'],
+ magic:['마구','m6 1 1.4 3.6L11 6 7.4 7.4 6 11 4.6 7.4 1 6l3.6-1.4L6 1Z'],
+};
+function cardKind(c){return c.magic?'magic':c.type==='pitch'&&c.pitch!=='패스트볼'?'breaking':c.type}
+function cardKicker(c){
+ const kind=cardKind(c),[label,path]=cardMarks[kind];
+ const subtype=c.pitch&&kind!=='pitch'?c.pitch:'';
+ return `<small class="card-kicker"><span class="card-kind-mark"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="${path}"/></svg>${label}</span>${subtype?' · '+subtype:''}${c.exhaust?' · 소멸':''}</small>`;
+}
 const icons={pitch:'━━●',defense:'▰ ◇ ▰',tactic:'↶ ◇ ↷'};
 function flash(t){$('announce').textContent=t;$('announce').classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>$('announce').classList.remove('show'),1300)}
-function cardTone(c){return c.magic?'magic '+c.magic:c.pitch&&c.pitch!=='패스트볼'?'breaking':''}
+function cardTone(c){return c.magic?'magic '+c.magic:cardKind(c)==='breaking'?'breaking':''}
 function assetSrc(path){return typeof inlineCardArt!=='undefined'?inlineCardArt[path]||path:path}
 function itemArt(id,klass='item-portrait'){return `<img class="${klass}" src="${assetSrc('item-art/'+id+'.webp')}" alt="" draggable="false">`}
 function itemInfo(id){const item=items[id];return `${itemArt(id)}<small>${item.build}</small><h3>${item.name}</h3><p>${item.text}</p>`}
 function cardArt(c){return c.art?`<div class="art illustrated"><img src="${assetSrc(c.art)}" alt="" draggable="false"></div>`:`<div class="art">${icons[c.type]}</div>`}
-function cardHTML(id,live=false,uid){const c=cards[id];return `<div class="card-heading"><span class="cost">${live?game.cost(c,uid):c.cost}</span><h3>${c.name}</h3></div><small class="card-kicker">${c.magic?'✦ 마구':typeName[c.type]}${c.pitch?' / '+c.pitch:''}${c.exhaust?' / 소멸':''}</small>${cardArt(c)}${c.magic?`<span class="magic-cue${live&&game.magicActive(id)?' ready':''}">${live&&game.magicActive(id)?'발동 · ':''}${c.cue}</span>`:''}<p>${c.text}</p>${live&&(c.pitch||['brawl','strikeout'].includes(id))?`<b class="damage-preview">현재 피해 ${game.damagePreview(id)}${game.s.enemyShield?' (상대 수비 반영)':''}</b>`:''}`}
+function cardHTML(id,live=false,uid){const c=cards[id];return `<div class="card-heading"><span class="cost">${live?game.cost(c,uid):c.cost}</span><h3>${c.name}</h3></div>${cardKicker(c)}${cardArt(c)}${c.magic?`<span class="magic-cue${live&&game.magicActive(id)?' ready':''}">${live&&game.magicActive(id)?'발동 · ':''}${c.cue}</span>`:''}<p>${c.text}</p>${live&&(c.pitch||['brawl','strikeout'].includes(id))?`<b class="damage-preview">현재 피해 ${game.damagePreview(id)}${game.s.enemyShield?' (상대 수비 반영)':''}</b>`:''}`}
 function actionText(a){return a.block?`공격 없음 · 다음 턴 상대 수비 +${a.block}`:a.drain?`공격 없음 · 다음 턴 내 행동력 -${a.drain}`:a.hit?(a.count>1?`${a.hit} × ${a.count} 피해`:`${a.hit} 피해`):'공격 없음'}
 function currentActionText(a){return a.firstHit===a.hit?actionText(a):a.count>1?`첫 타격 ${a.firstHit} + ${a.hit} × ${a.count-1} 피해`:`${a.firstHit} 피해 · 유인구`}
 function patternGuide(){
