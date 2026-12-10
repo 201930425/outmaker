@@ -18,4 +18,4 @@ html=html.replace(links,'<style>\n'+css+'\n</style>')
 for name in ['card-tuning','content','engine','save','home','sound','ui','field']:
  html=html.replace(f'<script src="{name}.js"></script>',script((d/f'{name}.js').read_text()))
 html=html.replace('<script>',assets+'<script>',1)
-(d.parent / 'OUTMAKER_v0.15.html').write_text(html, encoding='utf-8')
+(d.parent / 'OUTMAKER_v0.16.html').write_text(html, encoding='utf-8')

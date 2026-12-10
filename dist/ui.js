@@ -125,7 +125,7 @@ function showHome(){
  renderHome(saved);window.scrollTo(0,0);
  $('homeNew').onclick=()=>{if(!saved){start();return}show('<h2>새 도전을 시작할까요?</h2><p>이어할 수 있는 이전 도전을 지우고 새 대진표를 만듭니다.</p><button class="action" id="confirm">새 도전 시작</button><button class="action" id="close">취소</button>');$('confirm').onclick=start;closeButton()};
  $('homeContinue').onclick=()=>{if(saved)enterGame(saved,true)};
- $('homeSound').onclick=soundSettings;$('homeHelp').onclick=showHelp;$('homeCatalog').onclick=()=>catalog('cards',true);
+ $('homeSound').onclick=soundSettings;$('homeHelp').onclick=showHelp;$('homeCatalog').onclick=()=>catalog('cards');
  if(leavingGame)$('homeNew').focus({preventScroll:true});
 }
 function soundSettings(){
@@ -143,11 +143,44 @@ function soundSettings(){
  $('previewSound').disabled=!prefs.on;$('previewSound').onclick=()=>Sound.play('proc');closeButton();
 }
 function pile(which,title){show(`<h2>${title}</h2><ul>${[...game.s[which]].sort((a,b)=>cards[a.id].name.localeCompare(cards[b.id].name)).map(c=>`<li>${cards[c.id].name}</li>`).join('')||'<li>카드가 없습니다.</li>'}</ul><button class="action" id="close">닫기</button>`);closeButton()}
-function catalog(tab='cards',viewOnly=homeVisible){
- show(`<span class="eyebrow">${viewOnly?'FIELD GUIDE':'TEST CATALOG'}</span><h2>카드와 아이템 도감</h2><p>${viewOnly?'카드와 장비의 효과를 미리 확인하세요.':'테스트용입니다. 카드는 덱과 현재 손패에 추가되고, 아이템은 즉시 적용됩니다. 새 도전 시 초기화됩니다.'}</p><div class="catalog-tabs"><button class="action" id="cardsTab">카드 ${Object.keys(cards).length}종</button><button class="action" id="itemsTab">아이템 ${Object.keys(items).length}종</button><button class="quiet" id="close">닫기</button></div><div class="catalog-grid ${tab==='cards'?'cards-view':''}">${tab==='cards'?Object.entries(cards).map(([id,c])=>`<article class="catalog-entry"><div class="card ${c.type} ${cardTone(c)}">${cardHTML(id)}<span class="reward-recommend build-tag">${buildFamilies[cardFamily[id]].label}</span></div>${viewOnly?'':`<button class="action" data-add-card="${id}">손패·덱에 추가</button>`}</article>`).join(''):Object.entries(items).map(([id,x])=>`<article class="item-choice">${itemInfo(id)}${viewOnly?'':`<button class="action" data-add-item="${id}" ${game.has(id)?'disabled':''}>${game.has(id)?'보유 중':'획득'}</button>`}</article>`).join('')}</div>`);
- $('cardsTab').onclick=()=>catalog('cards',viewOnly);$('itemsTab').onclick=()=>catalog('items',viewOnly);closeButton();
- document.querySelectorAll('[data-add-card]').forEach(b=>b.onclick=()=>{if(game.testCard(b.dataset.addCard)){render();b.textContent='추가 완료 · 더 추가';}});
- document.querySelectorAll('[data-add-item]').forEach(b=>b.onclick=()=>{if(game.testItem(b.dataset.addItem)){render();b.disabled=true;b.textContent='보유 중'}});
+const catalogTypes=[
+ {id:'pitch',label:'구종'},
+ {id:'defense',label:'수비'},
+ {id:'tactic',label:'전술'},
+ {id:'magic',label:'마구'},
+];
+const pitchOrder=['패스트볼','슬라이더','커브','체인지업','싱커','스플리터','포크볼','너클볼'];
+const catalogNameOrder=new Intl.Collator('ko');
+function sortedCatalog(type){
+ const rank=pitch=>{const i=pitchOrder.indexOf(pitch);return i<0?pitchOrder.length:i;};
+ return Object.entries(cards)
+ .filter(([,c])=>(c.magic?'magic':c.type)===type)
+ .sort(([,a],[,b])=>(type==='pitch'?rank(a.pitch)-rank(b.pitch):0)||catalogNameOrder.compare(a.name,b.name));
+}
+function catalog(tab='cards',filter='all'){
+ const groups=catalogTypes.map(type=>({...type,entries:sortedCatalog(type.id)}));
+ const list=tab==='cards'?`
+  <div class="catalog-kind-bar" role="group" aria-label="카드 종류 필터">
+   ${[{id:'all',label:'전체',count:Object.keys(cards).length},...groups.map(g=>({...g,count:g.entries.length}))].map(g=>`<button type="button" class="quiet" data-catalog-filter="${g.id}" aria-pressed="${filter===g.id}">${g.label} <span>${g.count}</span></button>`).join('')}
+  </div>
+  <div class="catalog-groups">${groups.map(g=>`
+   <section class="catalog-group" data-catalog-group="${g.id}" aria-labelledby="catalog-kind-${g.id}" ${filter==='all'||filter===g.id?'':'hidden'}>
+    <h3 class="catalog-group-heading" id="catalog-kind-${g.id}"><span>${g.label}</span><small>${g.entries.length}종</small></h3>
+    <div class="catalog-grid cards-view">${g.entries.map(([id,c])=>`<article class="catalog-entry"><div class="card ${c.type} ${cardTone(c)}">${cardHTML(id)}<span class="reward-recommend build-tag">${buildFamilies[cardFamily[id]].label}</span></div></article>`).join('')}</div>
+   </section>`).join('')}</div>`:
+  `<div class="catalog-grid">${Object.keys(items).map(id=>`<article class="item-choice">${itemInfo(id)}</article>`).join('')}</div>`;
+ show(`<span class="eyebrow">FIELD GUIDE</span><h2>카드와 아이템 도감</h2><p>카드와 장비의 효과를 미리 확인하세요.</p>
+ <div class="catalog-tabs"><button class="action" id="cardsTab" aria-pressed="${tab==='cards'}">카드 ${Object.keys(cards).length}종</button><button class="action" id="itemsTab" aria-pressed="${tab==='items'}">아이템 ${Object.keys(items).length}종</button><button class="quiet" id="close">닫기</button></div>${list}`);
+ for(const button of $('modalBody').querySelectorAll('[data-catalog-filter]')){
+  button.onclick=()=>{
+   filter=button.dataset.catalogFilter;
+   for(const b of $('modalBody').querySelectorAll('[data-catalog-filter]'))b.setAttribute('aria-pressed', String(b===button));
+   for(const group of $('modalBody').querySelectorAll('[data-catalog-group]'))group.hidden=filter!=='all'&&filter!==group.dataset.catalogGroup;
+  };
+ }
+ $('cardsTab').onclick=()=>{catalog('cards',filter);$('cardsTab').focus();};
+ $('itemsTab').onclick=()=>{catalog('items',filter);$('itemsTab').focus();};
+ closeButton();
 }
 $('bracket').onclick=()=>{if(game.s.phase==='play')bracketScreen()};
 $('end').onclick=()=>{
@@ -157,8 +190,8 @@ $('end').onclick=()=>{
 $('gameSound').onclick=soundSettings;
 $('restart').onclick=showHome;
 $('homeBrand').onclick=e=>{e.preventDefault();showHome()};
-$('drawPile').onclick=()=>pile('draw','뽑을 카드 — 이름순');$('discardPile').onclick=()=>pile('discard','버린 카드');$('catalog').onclick=()=>catalog('cards',true);
-function showHelp(){show('<h2>아웃메이커 전투 안내</h2><p>행동력 3으로 손패 5장을 사용합니다. 타자의 공략치를 0으로 만들면 승리합니다.<br><br>턴 종료 시 상대가 예고한 행동을 합니다. 수비로 막지 못한 만큼 스태미나가 줄고, 0이면 탈락합니다. 준비 행동은 완전 방어 아이템을 발동시키지 않습니다. 6-4-3은 피해를 받지 않으면 발동합니다.<br><br>직전 구종은 턴이 바뀌어도 유지됩니다. 패스트볼로 분류된 카드는 모두 같은 구종입니다.<br><br>시작 대진표는 시드로 정해집니다. 라운드마다 후보 두 학교 중 한 곳이 나오며 3·6·9타자, 총 18타자를 돌파하면 우승입니다. 타자마다 패턴 목록에서 행동을 뽑고, 이번 턴 행동은 미리 표시됩니다. 뒤 학교로 갈수록 같은 행동의 위력이 오릅니다. 각 학교의 마지막 타자는 첫 턴에 고유 패턴을 씁니다. 번트는 공격 대신 상대가 다음 턴에만 쓸 수비력을 얻는 행동입니다. 상대 수비력부터 줄고, 남은 피해가 공략치에 들어갑니다. 2라운드의 3번 뒤와 결승의 3·6번 뒤에 더그아웃이 열립니다. 덱 정리 또는 스태미나 6 회복을 선택합니다. 학교 클리어 시 스태미나 15 회복과 아이템 보상을 얻습니다.<br><br>도감에서 모든 카드와 아이템을 직접 추가해 시험할 수 있습니다. 같은 시드에서 같은 선택을 하면 패턴과 보상이 재현됩니다. 진행 상황은 이 브라우저에서 자동 저장되고, 다시 열면 이어집니다. 다른 기기와 동기화되지 않습니다.</p><button class="action" id="patternGuide">타자 패턴 목록</button><button class="action" id="close">닫기</button>');$('patternGuide').onclick=patternGuide;closeButton()}
+$('drawPile').onclick=()=>pile('draw','뽑을 카드 — 이름순');$('discardPile').onclick=()=>pile('discard','버린 카드');$('catalog').onclick=()=>catalog('cards');
+function showHelp(){show('<h2>아웃메이커 전투 안내</h2><p>행동력 3으로 손패 5장을 사용합니다. 타자의 공략치를 0으로 만들면 승리합니다.<br><br>턴 종료 시 상대가 예고한 행동을 합니다. 수비로 막지 못한 만큼 스태미나가 줄고, 0이면 탈락합니다. 준비 행동은 완전 방어 아이템을 발동시키지 않습니다. 6-4-3은 피해를 받지 않으면 발동합니다.<br><br>직전 구종은 턴이 바뀌어도 유지됩니다. 패스트볼로 분류된 카드는 모두 같은 구종입니다.<br><br>시작 대진표는 시드로 정해집니다. 라운드마다 후보 두 학교 중 한 곳이 나오며 3·6·9타자, 총 18타자를 돌파하면 우승입니다. 타자마다 패턴 목록에서 행동을 뽑고, 이번 턴 행동은 미리 표시됩니다. 뒤 학교로 갈수록 같은 행동의 위력이 오릅니다. 각 학교의 마지막 타자는 첫 턴에 고유 패턴을 씁니다. 번트는 공격 대신 상대가 다음 턴에만 쓸 수비력을 얻는 행동입니다. 상대 수비력부터 줄고, 남은 피해가 공략치에 들어갑니다. 2라운드의 3번 뒤와 결승의 3·6번 뒤에 더그아웃이 열립니다. 덱 정리 또는 스태미나 6 회복을 선택합니다. 학교 클리어 시 스태미나 15 회복과 아이템 보상을 얻습니다.<br><br>도감에서 카드 종류별로 효과와 장비를 살펴볼 수 있습니다. 같은 시드에서 같은 선택을 하면 패턴과 보상이 재현됩니다. 진행 상황은 이 브라우저에서 자동 저장되고, 다시 열면 이어집니다. 다른 기기와 동기화되지 않습니다.</p><button class="action" id="patternGuide">타자 패턴 목록</button><button class="action" id="close">닫기</button>');$('patternGuide').onclick=patternGuide;closeButton()}
 $('help').onclick=showHelp;
 $('modal').addEventListener('cancel',e=>{if(!homeVisible&&['bracket','startItem','reward','dugout','brush','itemReward','over','won'].includes(game.s.phase))e.preventDefault()});
 if(isResumable(restoredGame)&&sessionWasInGame())enterGame(restoredGame,true);else showHome();

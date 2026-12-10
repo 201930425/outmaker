@@ -146,3 +146,14 @@
  .diamond+dialog .catalog-grid.cards-view .catalog-entry .card .card-heading h3{font-size:11px}
  .diamond+dialog .catalog-grid.cards-view .catalog-entry .card p{font-size:10px}
 }
+
+/* Catalogue categories share tile widths even when a row is not full. */
+.catalog-kind-bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.catalog-kind-bar .quiet{padding:5px 9px;margin:0;border:1px solid #819498;font-size:12px}
+.catalog-kind-bar .quiet[aria-pressed="true"]{background:#e7c681;color:#142237;border-color:#ffe1a7;font-weight:850}
+.catalog-kind-bar span{margin-left:3px;font-variant-numeric:tabular-nums}
+.catalog-group[hidden]{display:none}
+.catalog-group+.catalog-group{margin-top:22px}
+.catalog-group-heading{display:flex;align-items:center;gap:8px;margin:0 0 9px;padding-bottom:5px;border-bottom:1px solid #8c785bbb;color:#fff0cd}
+.catalog-group-heading small{font-size:12px;color:#d6c6a8}
+@media(min-width:701px){.catalog-group .catalog-grid.cards-view{grid-template-columns:repeat(auto-fill,minmax(166px,1fr))}}
