@@ -83,18 +83,6 @@
  .diamond-c .batter-alert .forecast:not([hidden]){padding-block:3px}
 }
 
-/* Hand slots must not depend on how many cards remain. Keep existing dialog card sizes. */
-.diamond-c #hand{--hand-card-height:clamp(236px,calc(172px + 5.5vw),302px);align-items:start}
-.diamond-c #hand .card{box-sizing:border-box;height:var(--hand-card-height);min-height:var(--hand-card-height);overflow-y:auto}
-@media(min-width:691px){
- .diamond-c #hand{min-height:calc(var(--hand-card-height) + 11px)}
- .diamond-c #hand .card{flex:0 0 clamp(116px,calc((100% - 32px)/5),257px)}
-}
-@media(max-width:690px){
- .diamond-c #hand{--hand-card-height:clamp(214px,calc(112px + 28vw),275px);grid-template-columns:repeat(2,minmax(0,1fr))}
- .diamond-c #hand .card{width:100%}
-}
-
 /* Reusable item art: the actual mechanics are still text driven. */
 #gameScreen[hidden],#homeScreen[hidden]{display:none!important}
 .item-portrait{display:block;width:min(100%,114px);aspect-ratio:1;object-fit:contain;background:#152942;border:1px solid #c8aa775c;border-radius:4px;margin:0 0 9px;image-rendering:pixelated}
@@ -115,30 +103,34 @@
 .diamond-c .batter-health .enemy-shield{font-size:10px;color:#e7d8c3;line-height:1.25;margin-top:4px}
 .diamond-c .batter-health .enemy-shield.active{color:#ffe184;font-weight:900}
 
-/* Compact, stable-width hand: eight desktop slots / three mobile columns. */
-.diamond-c #hand{--hand-card-height:clamp(176px,calc(146px + 3.4vw),215px);gap:6px}
-.diamond-c #hand .card-heading{min-height:27px;padding:3px 3px}
+/* Fixed hand slots. Only the portrait flexes to make room for long effects. */
+.diamond-c #hand{--hand-card-height:clamp(210px,calc(183px + 2.7vw),224px);align-items:start;gap:6px}
+.diamond-c #hand .card{height:var(--hand-card-height);min-height:var(--hand-card-height);overflow:clip}
+.diamond-c #hand .card-heading{min-height:27px;padding:3px}
 .diamond-c #hand .card-heading .cost{width:18px;height:18px;flex-basis:18px;font-size:13px}
 .diamond-c #hand .card-heading h3{font-size:clamp(10px,.92vw,13px)}
-.diamond-c #hand .card p{font-size:clamp(10px,.8vw,11.5px);margin-inline:4px;line-height:1.32}
-.diamond-c #hand .card-kicker{font-size:8px;padding-block:2px}
-.diamond-c #hand .magic-cue,.diamond-c #hand .damage-preview{font-size:9px;line-height:1.2;margin:3px 4px 1px}
-.diamond-c #hand .card .art.illustrated{aspect-ratio:1.66;margin:2px 0 4px}
+.diamond-c #hand .card p{flex:none;font-size:clamp(10px,.8vw,11.5px);margin-inline:4px;line-height:1.32}
+.diamond-c #hand .card-kicker{flex:none;font-size:8px;padding:2px 3px;letter-spacing:0}
+.diamond-c #hand .magic-cue,.diamond-c #hand .damage-preview{flex:none;font-size:9px;line-height:1.2;margin:3px 4px 1px}
+.diamond-c #hand .magic-cue{padding:2px 4px}
+.diamond-c #hand .card .art.illustrated{flex:0 1 auto;aspect-ratio:1.66;min-height:32px;max-height:78px;margin:2px 0 4px;overflow:hidden}
 @media(min-width:691px){
- .diamond-c #hand .card{flex-basis:clamp(94px,calc((100% - 42px)/8),170px)}
+ .diamond-c #hand{min-height:calc(var(--hand-card-height) + 11px)}
+ .diamond-c #hand .card{flex:0 0 clamp(94px,calc((100% - 42px)/8),170px)}
 }
 @media(max-width:690px){
  .diamond-c .batter-health{left:auto;right:9px;top:56%;width:min(43%,175px);min-width:0;transform:skew(-4deg)}
  .diamond-c .batter-health .label,.diamond-c .batter-health .enemy-shield{transform:skew(4deg)}
  .diamond-c .batter-health .enemy-shield{font-size:9px}
- .diamond-c #hand{--hand-card-height:clamp(158px,calc(104px + 17vw),215px);grid-template-columns:repeat(3,minmax(0,1fr))}
+ .diamond-c #hand{--hand-card-height:210px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .diamond-c #hand .card{width:100%}
  .diamond-c #hand .card-heading h3{font-size:10px}
 }
 
-/* Catalog only: equal card tiles irrespective of description length. */
+/* Catalog tiles stay aligned; the dialog, not each tile, can scroll. */
 .catalog-grid.cards-view .catalog-entry{display:flex;flex-direction:column;min-width:0}
-.diamond+dialog .catalog-grid.cards-view .catalog-entry .card{width:100%;height:285px;min-height:285px;overflow-y:auto;box-shadow:2px 3px #0620348c;flex:0 0 auto;}
-.diamond+dialog .catalog-grid.cards-view .catalog-entry .card .art.illustrated{flex:none}
+.diamond+dialog .catalog-grid.cards-view .catalog-entry .card{width:100%;height:285px;min-height:285px;overflow:clip;box-shadow:2px 3px #0620348c;flex:0 0 auto;}
+.diamond+dialog .catalog-grid.cards-view .catalog-entry .card .art.illustrated{flex:0 1 auto;min-height:48px}
 .diamond+dialog .catalog-grid.cards-view .catalog-entry .card .card-heading h3{font-size:14px}
 @media(max-width:690px){
  .catalog-grid.cards-view{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
