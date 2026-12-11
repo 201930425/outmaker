@@ -183,3 +183,28 @@
 @media(max-width:375px){
  .batter-alert .intent[data-kind="multi"] .intent-value{font-size:17px;letter-spacing:0}
 }
+
+/* On-card input cue and on-field resolution, without moving the hand or the camera. */
+#spendFx{position:fixed;inset:0;z-index:12;pointer-events:none}
+#playFx{position:absolute;inset:0;z-index:5;pointer-events:none}
+.fx-field,.fx-spend{--fx:#ffe1a2;color:var(--fx)}
+.fx-field[data-kind="combo"],.fx-spend[data-kind="combo"]{--fx:#ffd576}
+.fx-field[data-kind="magic"],.fx-spend[data-kind="magic"]{--fx:#e8b8ff}
+.fx-field[data-kind="guard"],.fx-spend[data-kind="guard"]{--fx:#a9f2bf}
+.fx-field[data-kind="tactic"],.fx-spend[data-kind="tactic"]{--fx:#ffdc98}
+.fx-spend{position:fixed;border:2px solid var(--fx);border-radius:4px;box-shadow:0 0 12px var(--fx),inset 0 0 12px var(--fx);animation:card-spent .24s ease-out both}
+.fx-field{position:absolute;left:var(--x);top:var(--y);display:grid;justify-items:center;min-width:54px;transform:translate(-50%,-45%);font-weight:900;text-align:center;animation:card-impact .67s ease-out both}
+.fx-value,.fx-field small{position:relative;z-index:1;line-height:1.05;text-shadow:1px 2px #121c35,-1px -1px #121c35,2px -1px #121c35}
+.fx-value{font-size:clamp(25px,3.4vw,46px);font-style:italic;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fx-field small{color:#fff5d9;background:#142742ed;border:1px solid #f4cc837e;padding:2px 5px;margin-top:3px;font-size:11px;white-space:nowrap}
+.fx-field small:empty{display:none}
+.fx-ring{position:absolute;width:45px;height:45px;top:35%;border:3px solid var(--fx);transform:rotate(45deg);box-shadow:0 0 13px var(--fx);animation:card-spark .41s ease-out both}
+.fx-field.fx-old{margin-left:-48px;filter:brightness(.82)}
+.fx-old small,.fx-old .fx-ring{display:none}
+.fx-out{--fx:#fff0aa}
+.fx-out .fx-ring{width:60px;height:60px;border-width:4px}
+.fx-out small{background:#80372c}
+@keyframes card-spent{from{opacity:.91;transform:scale(1)}to{opacity:0;transform:scale(1.04)}}
+@keyframes card-impact{0%{opacity:1;transform:translate(-50%,-39%) scale(.86)}14%{transform:translate(-50%,-46%) scale(1.13)}38%,69%{opacity:1;transform:translate(-50%,-58%) scale(1)}100%{opacity:0;transform:translate(-50%,-81%) scale(.97)}}
+@keyframes card-spark{from{opacity:.92;transform:rotate(45deg) scale(.4)}to{opacity:0;transform:rotate(72deg) scale(1.45)}}
+@media(prefers-reduced-motion:reduce){.fx-field,.fx-ring,.fx-spend{animation:none}.fx-ring{opacity:.45}}

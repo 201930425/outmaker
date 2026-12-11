@@ -58,6 +58,22 @@ const Sound=(()=>{
    own.onended=()=>own.disconnect();own.start();
   });
  }
+ // Small generated cues, mixed through the existing effects slider.
+ function card(kind){
+  if(!ctx||ctx.state!=='running'||!unlocked||!prefs.on||!prefs.effects||document.hidden)return;
+  const tones={
+   pitch:[['triangle',340,92,.085,.14,0]],combo:[['triangle',440,100,.10,.15,0],['sine',620,470,.09,.07,.025]],
+   magic:[['triangle',720,205,.155,.12,0],['sine',910,570,.19,.08,.025]],
+   guard:[['triangle',295,155,.10,.13,0],['sine',430,260,.11,.075,.016]],
+   tactic:[['sine',520,390,.09,.11,0]],
+  };
+  for(const [shape,from,to,time,volume,delay] of tones[kind]||tones.tactic){
+   const at=ctx.currentTime+delay,osc=ctx.createOscillator(),gain=ctx.createGain();
+   osc.type=shape;osc.frequency.setValueAtTime(from,at);osc.frequency.exponentialRampToValueAtTime(to,at+time);
+   gain.gain.setValueAtTime(.001,at);gain.gain.exponentialRampToValueAtTime(volume,at+.009);gain.gain.exponentialRampToValueAtTime(.001,at+time);
+   osc.connect(gain);gain.connect(fxGain);osc.onended=()=>{osc.disconnect();gain.disconnect()};osc.start(at);osc.stop(at+time+.005);
+  }
+ }
  function change(changes){
   Object.assign(prefs,changes);
   try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}
@@ -66,5 +82,5 @@ const Sound=(()=>{
  function setScene(name){if(scene!==name){scene=name;refresh();}}
  document.addEventListener('click',unlock,true);
  document.addEventListener('visibilitychange',refresh);
- return {setScene,play,change,get settings(){return {...prefs};}};
+ return {setScene,play,card,change,get settings(){return {...prefs};}};
 })();

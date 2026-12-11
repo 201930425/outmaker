@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const restoredGame=loadRun();
-let game=restoredGame||new Game(),flashTimer,restoredNotice=!!restoredGame,homeVisible=true,gameBeforeTraining=null;
+let game=restoredGame||new Game(),flashTimer,restoredNotice=!!restoredGame,homeVisible=true,gameBeforeTraining=null,rewardFxTimer;
 const cardMarks={
  pitch:['패스트볼','M2 6h8M4 9h6M6 3h4m0 0 2 3-2 3'],
  breaking:['변화구','M2 3h3a4 4 0 0 1 4 4v3m-2-2 2 2 2-2'],
@@ -83,6 +83,26 @@ function trainingReward(){
  $('modalBody').querySelectorAll('[data-reward]').forEach(b=>b.onclick=()=>complete(b.dataset.reward));
  $('skip').onclick=()=>complete();
 }
+function useHandCard(event,card,def,lesson){
+ const current=game,s=current.s,was=s.phase;
+ const before={enemy:s.enemy,ward:s.enemyShield,shield:s.shield};
+ const origin=event.currentTarget.getBoundingClientRect();
+ const combo=!!def.pitch&&!!s.last&&s.last!==def.pitch;
+ const proc=was==='play'&&((card.id==='counterFast'&&s.lastFullBlock)||(def.magic&&s.charge>0)||(combo&&!s.comboUsed&&game.has('timer')));
+ if(!current.choose(card.uid))return;
+ if(lesson)current.step++;
+ render();
+ let delay=0;
+ if(was==='play'){
+  const damage=before.enemy-s.enemy,ward=before.ward-s.enemyShield,guard=s.shield-before.shield;
+  delay=cardUseFeedback({def,origin,combo,proc,damage,ward,guard,finisher:s.enemy===0});
+ }
+ if(delay&&['reward','won'].includes(s.phase)){
+  const pending=s.phase;
+  rewardFxTimer=setTimeout(()=>{if(!homeVisible&&game===current&&s.phase===pending)phaseDialog();},delay);
+ }else phaseDialog();
+ if(lesson)focusTrainingTarget(event);
+}
 function render(){const s=game.s,e=game.sEnemy,a=game.intent(),lesson=activeTraining();
  Sound.setScene(!homeVisible&&!['bracket','startItem','over','won'].includes(s.phase)?'battle':'menu');
  $('hpText').textContent=`${s.hp} / ${s.maxHp}`;$('hpBar').style.width=s.hp/s.maxHp*100+'%';
@@ -112,7 +132,7 @@ function render(){const s=game.s,e=game.sEnemy,a=game.intent(),lesson=activeTrai
  $('badge').closest('.field-label').hidden=!s.testing;$('badge').textContent=s.testing?'TEST RUN / 도감으로 카드·아이템 추가됨':'확장 실험판 / 3라운드 · 18명의 타자';$('log').textContent=s.message;
  $('item').innerHTML=s.items.length?s.items.map(id=>`<button class="item-chip" data-item="${id}" title="${items[id].text}">${itemArt(id,'item-mini')}<span>${items[id].name}</span></button>`).join(''):'장비 없음';
  document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{const id=b.dataset.item,x=items[id];show(`<div class="item-detail">${itemArt(id)}<div><span class="eyebrow">장비 · ${x.build}</span><h2>${x.name}</h2><p>${x.text}</p></div></div><button class="action" id="close">닫기</button>`);closeButton()});
- $('hand').innerHTML='';for(const c of s.hand){const def=cards[c.id],b=document.createElement('button');b.className=`card ${def.type} ${cardTone(def)} ${def.pitch&&s.last&&s.last!==def.pitch?'combo':''}`;b.innerHTML=cardHTML(c.id,true,c.uid);b.title=def.name+' · '+def.text;b.disabled=s.phase==='play'?!game.canPlay(c.uid):['upgrade','discount'].includes(s.phase)?!def.pitch:s.phase!=='discard';if(lesson){b.disabled||=lesson.target!==c.id;if(!b.disabled)b.classList.add('training-target')}b.onclick=event=>{const was=s.phase,proc=was==='play'&&((c.id==='counterFast'&&s.lastFullBlock)||(def.magic&&s.charge>0)||(def.pitch&&s.last&&s.last!==def.pitch&&!s.comboUsed&&game.has('timer')));if(game.choose(c.uid)){if(was==='play'&&def.pitch){pitchAnimation(def.magic);flash(s.message);if(proc)Sound.play('proc')}if(lesson)game.step++;render();phaseDialog();if(lesson)focusTrainingTarget(event)}};$('hand').append(b)}
+ $('hand').innerHTML='';for(const c of s.hand){const def=cards[c.id],b=document.createElement('button');b.className=`card ${def.type} ${cardTone(def)} ${def.pitch&&s.last&&s.last!==def.pitch?'combo':''}`;b.innerHTML=cardHTML(c.id,true,c.uid);b.title=def.name+' · '+def.text;b.disabled=s.phase==='play'?!game.canPlay(c.uid):['upgrade','discount'].includes(s.phase)?!def.pitch:s.phase!=='discard';if(lesson){b.disabled||=lesson.target!==c.id;if(!b.disabled)b.classList.add('training-target')}b.onclick=event=>useHandCard(event,c,def,lesson);$('hand').append(b)}
  $('catalog').disabled=s.phase!=='play';$('drawPile').disabled=!['play','upgrade','discard','discount'].includes(s.phase);$('discardPile').disabled=$('drawPile').disabled;
  const saved=!lesson&&saveRun(game);
  $('bracket').disabled=!!lesson||s.phase!=='play';
@@ -174,6 +194,7 @@ function isResumable(run){return !!run&&['play','discard','upgrade','discount','
 function setSession(value){try{if(value)sessionStorage.setItem(sessionKey,'game');else sessionStorage.removeItem(sessionKey)}catch{}}
 function sessionWasInGame(){try{return sessionStorage.getItem(sessionKey)==='game'}catch{return false}}
 function enterGame(next,resume=false){
+ clearTimeout(rewardFxTimer);if(typeof clearPlayFx==='function')clearPlayFx();
  if($('modal').open)$('modal').close();
  game=next;homeVisible=false;restoredNotice=resume;setSession(!(next instanceof TrainingGame));
  $('homeScreen').hidden=true;$('gameScreen').hidden=false;
@@ -186,6 +207,7 @@ function startTutorial(){
  enterGame(new TrainingGame());
 }
 function showHome(){
+ clearTimeout(rewardFxTimer);if(typeof clearPlayFx==='function')clearPlayFx();
  const leavingGame=!homeVisible;
  const leavingTraining=game instanceof TrainingGame;
  if(leavingTraining){game=gameBeforeTraining||new Game();gameBeforeTraining=null;}

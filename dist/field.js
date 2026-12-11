@@ -7,25 +7,80 @@ function field(){ctx.clearRect(0,0,640,280);if(!stadium.complete||!stadium.natur
 stadium.addEventListener('load',field);
 stadium.addEventListener('error',field);
 const magicTrails={ghost:['#c4b8ff','#eee6ff'],echo:['#d0a4ff','#f8e8ff'],meteor:['#ff9e58','#fff0a2'],tide:['#41e5de','#d6fff9'],thunder:['#fff292','#ffffff'],eclipse:['#ba8ff4','#f7e6ff']};
-let pitchFrame=0;
-function pitchAnimation(kind){
- const start=performance.now(),palette=magicTrails[kind],duration=palette?460:420;
- if(pitchFrame)cancelAnimationFrame(pitchFrame);
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){field();return}
- function step(now){
-  field();const t=Math.min(1,(now-start)/duration);
-  if(t>=1){pitchFrame=0;return}
-  const illustrated=stadium.complete&&stadium.naturalWidth;
-  const calc=u=>illustrated?[246+u*195+Math.sin(u*(kind==='thunder'?13:3))*(kind==='tide'?15:7),147-u*14-Math.sin(u*Math.PI)*19]:[320+Math.sin(u*3)*7,205-u*62];
-  if(palette){
-   if(kind!=='ghost'||t<.35||t>.62)for(let i=6;i>=0;i--){const at=t-i*.055;if(at<0)continue;const [x,y]=calc(at);ctx.globalAlpha=1-i*.125;const size=i?3:6;rect(x,y,size,size,i?palette[0]:palette[1]);if(!i&&kind==='echo')rect(x-11,y+4,3,3,palette[0]);}
-   ctx.globalAlpha=1;
-  }else{const [x,y]=calc(t);rect(x,y,3,3,'#fff8d8')}
-  pitchFrame=requestAnimationFrame(step);
+let pitchFrame=0, flights=[];
+const motionSetting=matchMedia('(prefers-reduced-motion: reduce)');
+const coordinate=(u, kind, illustrated)=>illustrated
+ ?[246+u*202+Math.sin(u*(kind==='thunder'?13:3))*(kind==='tide'?15:7),147-u*14-Math.sin(u*Math.PI)*19]
+ :[320+Math.sin(u*3)*7,205-u*62];
+function paintFlights(now){
+ field();
+ const illustrated=stadium.complete&&stadium.naturalWidth, pending=[];
+ for(const flight of flights){
+  const {start,duration,palette,kind,onImpact}=flight, t=Math.min(1,(now-start)/duration);
+  if(t>=1){onImpact(coordinate(1,kind,illustrated));continue;}
+  pending.push(flight);
+  if(kind==='ghost'&&t>=.35&&t<=.62)continue;
+  for(let i=6;i>=0;i--){
+   const at=t-i*.042;if(at<0)continue;
+   const [x,y]=coordinate(at,kind,illustrated),size=i?3:6;
+   ctx.globalAlpha=1-i*.128;rect(x,y,size,size,i?palette[0]:palette[1]);
+  }
+  ctx.globalAlpha=1;
  }
- pitchFrame=requestAnimationFrame(step)
+ flights=pending;
+ pitchFrame=flights.length?requestAnimationFrame(paintFlights):0;
+}
+function pitchAnimation(kind,combo,onImpact){
+ const duration=kind?290:245;
+ if(motionSetting.matches){onImpact(coordinate(1,kind,stadium.complete&&stadium.naturalWidth));return 0;}
+ flights.push({start:performance.now(),duration,palette:magicTrails[kind]||(combo?['#f1bf6d','#fff4bd']:['#e0dcc5','#fff8de']),kind,onImpact});
+ if(!pitchFrame)pitchFrame=requestAnimationFrame(paintFlights);
+ return duration;
+}
+function clearPlayFx(){
+ if(pitchFrame){cancelAnimationFrame(pitchFrame);pitchFrame=0;}
+ flights=[];
+ $('playFx').replaceChildren();$('spendFx').replaceChildren();
+ field();
+}
+function spendCue(origin,kind){
+ if(motionSetting.matches)return;
+ const el=document.createElement('span');
+ el.className='fx-spend';el.dataset.kind=kind;
+ Object.assign(el.style,{left:origin.left+'px',top:origin.top+'px',width:origin.width+'px',height:origin.height+'px'});
+ $('spendFx').replaceChildren(el);setTimeout(()=>el.remove(),260);
+}
+function fieldCue(kind,point,label,sub,finisher=false){
+ const parent=$('playFx'),el=document.createElement('div');
+ el.className='fx-field';el.dataset.kind=kind;if(finisher)el.classList.add('fx-out');
+ el.dataset.lane=point[0]>320?'batter':'pitcher';
+ const previous=[...parent.children].filter(node=>node.dataset.lane===el.dataset.lane);
+ for(const node of previous){
+  if(finisher||node.classList.contains('fx-old'))node.remove();
+  else node.classList.add('fx-old');
+ }
+ el.style.setProperty('--x',(point[0]/640*100)+'%');el.style.setProperty('--y',(point[1]/280*100)+'%');
+ const ring=document.createElement('i');ring.className='fx-ring';
+ const text=document.createElement('strong');text.className='fx-value';text.textContent=label;
+ const caption=document.createElement('small');caption.textContent=sub;
+ el.append(ring,text,caption);parent.append(el);
+ setTimeout(()=>el.remove(),motionSetting.matches?520:690);
+}
+function cardUseFeedback({def,origin,combo,proc,damage,ward,guard,finisher}){
+ const kind=def.magic?'magic':def.pitch?(combo?'combo':'pitch'):def.type==='defense'?'guard':'tactic';
+ spendCue(origin,kind);
+ const impact=point=>{
+  const number=damage>0?'−'+damage:ward>0?'−'+ward:'0';
+  const label=finisher?'아웃!':damage>0?'공략치'+(ward>0?' · 수비 −'+ward:''):ward>0?'상대 수비':'공략치';
+  fieldCue(kind,point,number,label,finisher);
+  Sound.card(kind);
+  if(proc)Sound.play('proc');
+ };
+ if(guard>0)fieldCue('guard',[204,171],'+'+guard,'내 수비력');
+ if(def.pitch)return pitchAnimation(def.magic,combo,impact)+(finisher?255:0);
+ if(damage>0||ward>0){impact([446,133]);return finisher?255:0;}
+ if(!guard)fieldCue(kind,[193,145],def.type==='tactic'?'전술':'수비','');
+ Sound.card(kind);
+ return 0;
 }
 field();
-
-
-
