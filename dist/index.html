@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>아웃메이커 | OUTMAKER</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="diamond.css?v=024"><link rel="stylesheet" href="broadcast.css?v=025"><link rel="stylesheet" href="home.css?v=020"></head>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>아웃메이커 | OUTMAKER</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="diamond.css?v=024"><link rel="stylesheet" href="broadcast.css?v=028"><link rel="stylesheet" href="home.css?v=020"></head>
 <body><section id="homeScreen" hidden></section><main class="diamond diamond-c" id="gameScreen" hidden>
 <header class="scoreboard">
   <a class="brand" id="homeBrand" href="#"><small><i class="checkers" aria-hidden="true"></i> DIAMOND CLUB</small>OUT<span>MAKER</span></a>
@@ -17,8 +17,8 @@
   <canvas id="field" width="640" height="280" aria-label="투구 애니메이션"></canvas>
   <div class="field-label"><span class="badge" id="badge">3라운드 · 18타자</span></div>
   <aside class="combat-meters" aria-label="투수 스태미나와 수비력">
-    <div class="meter"><div class="label"><span><i aria-hidden="true">ϟ</i> 스태미나</span><b id="hpText"></b></div><div class="bar"><i id="hpBar"></i></div></div>
-    <div class="guard-line"><span>내 수비력 <b id="shield">0</b></span></div>
+    <div class="meter"><div class="label"><span><i aria-hidden="true">ϟ</i> 스태미나</span><b id="hpText"></b></div><div class="bar player-meter" id="playerMeter" aria-hidden="true"><i class="stamina-fill" id="hpBar"></i><i class="ward-fill" id="playerWardBar"></i></div></div>
+    <div class="guard-line" id="playerGuard"><span>내 수비력 <b id="shield">0</b><span id="shieldTarget" class="guard-target" hidden></span></span><strong id="shieldGap" class="guard-gap" hidden></strong></div>
     <div class="forecast" id="forecast" hidden></div>
     <div class="gear-rail"><span class="score-kicker">장비</span><div id="item"></div></div>
   </aside>
@@ -49,4 +49,4 @@
   </div>
 </section>
 </main><div id="spendFx" aria-hidden="true"></div><dialog id="modal" class="diamond-dialog"><div id="modalBody"></div></dialog>
-<script src="card-tuning.js?v=027"></script><script src="content.js?v=027"></script><script src="engine.js?v=027"></script><script src="save.js?v=027"></script><script src="home.js?v=020"></script><script src="sound.js?v=022"></script><script src="tutorial.js?v=021"></script><script src="ui.js?v=027"></script><script src="field.js?v=022"></script></body></html>
+<script src="card-tuning.js?v=027"></script><script src="content.js?v=027"></script><script src="engine.js?v=027"></script><script src="save.js?v=027"></script><script src="home.js?v=020"></script><script src="sound.js?v=022"></script><script src="tutorial.js?v=028"></script><script src="ui.js?v=028"></script><script src="field.js?v=022"></script></body></html>

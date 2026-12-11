@@ -107,6 +107,16 @@
 .diamond-c .batter-health .enemy-shield{font-size:10px;color:#e7d8bc;line-height:1.25;margin-top:4px}
 .diamond-c .batter-health .enemy-shield.active,.diamond-c .batter-health .enemy-shield.active b{color:#a4e4ff;font-weight:900}
 
+/* The pitcher barrier previews coverage for this attack; stamina stays on its own scale. */
+.diamond-c .combat-meters .player-meter{position:relative;height:12px;border:1px solid #9bb8c7;overflow:hidden;background:#142542}
+.diamond-c .player-meter .stamina-fill,.diamond-c .player-meter .ward-fill{position:absolute;left:0;width:0}
+.diamond-c .player-meter .stamina-fill{bottom:0;height:100%;transition:width .25s,height .22s}
+.diamond-c .player-meter .ward-fill{top:0;height:45%;background:linear-gradient(#a5efff 8%,#58c6fc 38%,#267cdb);box-shadow:0 1px 0 #142542;transition:width .25s}
+.diamond-c .player-meter.has-ward .stamina-fill{height:55%}
+.diamond-c .guard-active #shield{color:#a4e4ff}
+.guard-target{color:#c4d9e7}
+.guard-gap{flex:none;color:#ffcaa0;font-variant-numeric:tabular-nums}
+
 /* Fixed hand slots. Only the portrait flexes to make room for long effects. */
 .diamond-c #hand{--hand-card-height:clamp(210px,calc(183px + 2.7vw),224px);align-items:start;gap:6px}
 .diamond-c #hand .card{height:var(--hand-card-height);min-height:var(--hand-card-height);overflow:clip}
