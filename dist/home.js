@@ -17,6 +17,7 @@ function renderHome(saved){
      <button type="button" class="home-main-action" id="homeNew"><span>새 도전</span><span class="home-chevron" aria-hidden="true">›</span></button>
      <button type="button" class="home-main-action home-continue" id="homeContinue" aria-describedby="homeSaveStatus"><span>이어하기</span><span class="home-chevron" aria-hidden="true">›</span></button>
      <p class="home-save" id="homeSaveStatus"></p>
+     <button type="button" class="home-main-action home-practice" id="homeTutorial"><span>튜토리얼 <small>직접 던져보는 연습 경기</small></span><span class="home-chevron" aria-hidden="true">›</span></button>
      <div class="home-secondary">
        <button type="button" id="homeHelp">플레이 방법</button><button type="button" id="homeCatalog">카드·아이템 도감</button><button type="button" id="homeSound">소리 설정</button>
      </div>

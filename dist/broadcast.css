@@ -149,3 +149,18 @@
 .catalog-group-heading{display:flex;align-items:center;gap:8px;margin:0 0 9px;padding-bottom:5px;border-bottom:1px solid #8c785bbb;color:#fff0cd}
 .catalog-group-heading small{font-size:12px;color:#d6c6a8}
 @media(min-width:701px){.catalog-group .catalog-grid.cards-view{grid-template-columns:repeat(auto-fill,minmax(166px,1fr))}}
+
+/* The dugout coach stays near the controls instead of covering the field. */
+.training-coach[hidden]{display:none}
+.training-coach{grid-column:1/-1;grid-row:1;background:#152941;color:#fff1d4;border:1px solid #e8c27c;border-inline-start:4px solid #efbf69;border-radius:3px;padding:7px 11px;min-width:0}
+.training-coach strong{display:block;font-size:15px;line-height:1.25;margin:2px 0}
+.training-coach p{margin:0;font-size:12px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.training-kicker{display:flex;gap:9px;color:#f6cd8b;font-size:10px;font-weight:850}
+.training-kicker b{font-variant-numeric:tabular-nums}
+.diamond-c.training-mode .score-stage #route{visibility:hidden}
+.diamond-c.training-mode #hand .card.training-target,.diamond-c.training-mode #end.training-target{outline:2px solid #ffe097;outline-offset:1px;box-shadow:0 0 0 4px #7a4e22}
+.diamond-c.training-mode #hand .card:not(.training-target):disabled{opacity:.62}
+@media(max-width:690px){
+ .training-mode .energy-wrap,.training-mode .turn-wrap{grid-row:2}
+ .training-mode .hand-wrap{grid-row:3}
+}

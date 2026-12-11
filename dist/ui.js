@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const restoredGame=loadRun();
-let game=restoredGame||new Game(),flashTimer,restoredNotice=!!restoredGame,homeVisible=true;
+let game=restoredGame||new Game(),flashTimer,restoredNotice=!!restoredGame,homeVisible=true,gameBeforeTraining=null;
 const cardMarks={
  pitch:['패스트볼','M2 6h8M4 9h6M6 3h4m0 0 2 3-2 3'],
  breaking:['변화구','M2 3h3a4 4 0 0 1 4 4v3m-2-2 2 2 2-2'],
@@ -30,7 +30,38 @@ function patternGuide(){
 }
 function show(html){$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
 function closeButton(){ $('close').onclick=()=>$('modal').close() }
-function render(){const s=game.s,e=game.sEnemy,a=game.intent();
+function activeTraining(){return game instanceof TrainingGame?trainingSteps[game.step]:null;}
+function renderTraining(step){
+ const root=$('gameScreen'),coach=$('trainingCoach');
+ root.classList.toggle('training-mode',!!step);
+ coach.hidden=!step;
+ $('end').classList.toggle('training-target',step?.target==='end');
+ if(!step)return;
+ coach.innerHTML=`<div class="training-kicker">연습 경기 <b>${game.step+1} / ${trainingSteps.length}</b></div><strong>${step.title}</strong><p>${step.tip(game)}</p>`;
+ $('scoreRound').textContent='튜토리얼';
+ $('scoreOpponent').textContent='연습 경기';
+ $('scoreOut').textContent=`${game.s.phase==='reward'?1:0} / 1`;
+ $('stageTitle').textContent='튜토리얼 연습 경기';
+ $('enemyTag').textContent='튜토리얼 · 연습 타석';
+ $('hint').textContent='연습 경기는 도전 기록에 저장되지 않아요.';
+ $('seedLabel').textContent='';
+}
+function focusTrainingTarget(event){
+ if(event.detail===0&&!$('modal').open)$('gameScreen').querySelector('.training-target')?.focus({preventScroll:true});
+}
+function trainingReward(){
+ const lesson=activeTraining();
+ show(`<span class="eyebrow">연습 경기 · ${game.step+1} / ${trainingSteps.length}</span><h2>${lesson.title}</h2><p>공략치 0, 타자 아웃! ${lesson.tip()}</p><div class="choices">${game.s.choices.map(id=>`<button class="card ${cards[id].type} ${cardTone(cards[id])}" data-reward="${id}">${cardHTML(id)}</button>`).join('')}</div><button class="action" id="skip">건너뛰기</button>`);
+ const complete=id=>{
+  if(!game.reward(id))return;
+  show(`<span class="eyebrow">연습 완료</span><h2>첫 아웃을 잡았어요!</h2><p>${id?`‘${cards[id].name}’ 카드를 연습 덱에 넣었어요.`:'카드를 추가하지 않고 덱을 유지했어요.'} 연습에서 고른 카드는 실제 도전에 넘어가지 않아요.</p><p>실전에서는 <b>상대 예고 확인 → 투구와 수비에 행동력 배분 → 턴 종료</b>를 반복하면 돼요. 대진표와 시작 장비를 고른 뒤 첫 타자를 만나세요.</p><button class="action" id="trainingHome">메인으로</button><button class="quiet" id="trainingRetry">다시 연습</button>`);
+  $('trainingHome').onclick=showHome;$('trainingHome').focus();
+  $('trainingRetry').onclick=startTutorial;
+ };
+ $('modalBody').querySelectorAll('[data-reward]').forEach(b=>b.onclick=()=>complete(b.dataset.reward));
+ $('skip').onclick=()=>complete();
+}
+function render(){const s=game.s,e=game.sEnemy,a=game.intent(),lesson=activeTraining();
  Sound.setScene(!homeVisible&&!['bracket','startItem','over','won'].includes(s.phase)?'battle':'menu');
  $('hpText').textContent=`${s.hp} / ${s.maxHp}`;$('hpBar').style.width=s.hp/s.maxHp*100+'%';
  $('scoreOut').textContent=`${s.batter+(['reward','dugout','brush','itemReward','won'].includes(s.phase)?1:0)} / ${game.school.batters.length}`;
@@ -52,18 +83,19 @@ function render(){const s=game.s,e=game.sEnemy,a=game.intent();
  }
  $('energy').textContent=s.energy;$('shield').textContent=s.shield;$('last').textContent=s.last||'없음';
  const statuses=[...Object.entries(s.buffs).map(([k,v])=>`${k} +${v}`),s.power?`패스트볼 +${s.power}`:'',s.tempo?`연계 비용 -${cards.tempo.discount}`:'',s.turnDouble?`모든 구종 피해 ×${cards.doubleplay.damageMultiplier}`:'',s.aggressive?`다음 패스트볼 ×${cards.aggressive.damageMultiplier}`:'',s.vulnerable?`받는 피해 +${cards.aggressive.vulnerabilityPercent}%`:'',s.clutch?'승부처 대기':'',s.doubleReady?'6-4-3 대기':'',s.crisis?`위기관리 ${s.crisis}`:'',s.retain?'남은 수비력 전부 유지':'',s.defenseLocked?'수비 카드 사용 불가':'',s.lockNext?'다음 턴 수비 금지':'',s.nextPitchBonus?"다음 구종 +"+s.nextPitchBonus:'',s.enemyBonus?"상대 타격 +"+s.enemyBonus:'',s.echoReady?`메아리 대기 · 커브 외 첫 구종 +${cards.echoCurve.echoDamage}`:'',s.echoNext?'다음 턴 메아리 예약':'',s.charge?`불씨 ${s.charge}/${buildTuning.chargeCap} · 다음 마구 +${s.charge*buildTuning.chargeDamage}`:'',s.lastFullBlock?'직전 공격 완전 방어 · 역습 가능':'',s.goldReady&&game.has('gold')&&!s.pitchCount?'골든 글러브 대기':'',s.lastFullBlock&&game.has('textbook')&&!s.textbookUsed?'수비 교본 대기':'',s.turn===1&&s.defenseCount>0&&!s.pitchCount&&game.has('spikes')?'스파이크 대기':''].filter(Boolean);
- $('buff').textContent=statuses.join(' · ')||'없음';$('turn').textContent=s.turn;$('end').disabled=s.phase!=='play';
+ $('buff').textContent=statuses.join(' · ')||'없음';$('turn').textContent=s.turn;$('end').disabled=s.phase!=='play'||(!!lesson&&lesson.target!=='end');
  $('drawCount').textContent=s.draw.length;$('discardCount').textContent=s.discard.length;$('exile').textContent=`소멸 ${s.exile.length}장 · 전체 덱 ${s.deck.length}장`;
  $('route').innerHTML=game.route.map((school,i)=>`<span class="node ${i<=s.school?'active':''}" title="${school.name}"></span>`).join('');
  $('hint').textContent=s.phase==='discard'?'버릴 카드 1장을 선택하세요.':s.phase==='upgrade'?'강화할 구종을 선택하세요.':s.phase==='discount'?'비용을 낮출 구종 카드를 선택하세요.':'패스트볼로 분류된 카드는 모두 같은 구종입니다.';
  $('badge').closest('.field-label').hidden=!s.testing;$('badge').textContent=s.testing?'TEST RUN / 도감으로 카드·아이템 추가됨':'확장 실험판 / 3라운드 · 18명의 타자';$('log').textContent=s.message;
  $('item').innerHTML=s.items.length?s.items.map(id=>`<button class="item-chip" data-item="${id}" title="${items[id].text}">${itemArt(id,'item-mini')}<span>${items[id].name}</span></button>`).join(''):'장비 없음';
  document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{const id=b.dataset.item,x=items[id];show(`<div class="item-detail">${itemArt(id)}<div><span class="eyebrow">장비 · ${x.build}</span><h2>${x.name}</h2><p>${x.text}</p></div></div><button class="action" id="close">닫기</button>`);closeButton()});
- $('hand').innerHTML='';for(const c of s.hand){const def=cards[c.id],b=document.createElement('button');b.className=`card ${def.type} ${cardTone(def)} ${def.pitch&&s.last&&s.last!==def.pitch?'combo':''}`;b.innerHTML=cardHTML(c.id,true,c.uid);b.title=def.name+' · '+def.text;b.disabled=s.phase==='play'?!game.canPlay(c.uid):['upgrade','discount'].includes(s.phase)?!def.pitch:s.phase!=='discard';b.onclick=()=>{const was=s.phase,proc=was==='play'&&((c.id==='counterFast'&&s.lastFullBlock)||(def.magic&&s.charge>0)||(def.pitch&&s.last&&s.last!==def.pitch&&!s.comboUsed&&game.has('timer')));if(game.choose(c.uid)){if(was==='play'&&def.pitch){pitchAnimation(def.magic);flash(s.message);if(proc)Sound.play('proc')}render();phaseDialog()}};$('hand').append(b)}
+ $('hand').innerHTML='';for(const c of s.hand){const def=cards[c.id],b=document.createElement('button');b.className=`card ${def.type} ${cardTone(def)} ${def.pitch&&s.last&&s.last!==def.pitch?'combo':''}`;b.innerHTML=cardHTML(c.id,true,c.uid);b.title=def.name+' · '+def.text;b.disabled=s.phase==='play'?!game.canPlay(c.uid):['upgrade','discount'].includes(s.phase)?!def.pitch:s.phase!=='discard';if(lesson){b.disabled||=lesson.target!==c.id;if(!b.disabled)b.classList.add('training-target')}b.onclick=event=>{const was=s.phase,proc=was==='play'&&((c.id==='counterFast'&&s.lastFullBlock)||(def.magic&&s.charge>0)||(def.pitch&&s.last&&s.last!==def.pitch&&!s.comboUsed&&game.has('timer')));if(game.choose(c.uid)){if(was==='play'&&def.pitch){pitchAnimation(def.magic);flash(s.message);if(proc)Sound.play('proc')}if(lesson)game.step++;render();phaseDialog();if(lesson)focusTrainingTarget(event)}};$('hand').append(b)}
  $('catalog').disabled=s.phase!=='play';$('drawPile').disabled=!['play','upgrade','discard','discount'].includes(s.phase);$('discardPile').disabled=$('drawPile').disabled;
- const saved=saveRun(game);
- $('bracket').disabled=s.phase!=='play';
- $('saveStatus').textContent=['bracket','startItem'].includes(s.phase)?'':!saved?'자동 저장을 사용할 수 없음':restoredNotice?'저장된 도전 이어서 진행':'이 브라우저에 자동 저장';
+ const saved=!lesson&&saveRun(game);
+ $('bracket').disabled=!!lesson||s.phase!=='play';
+ $('saveStatus').textContent=lesson?'':['bracket','startItem'].includes(s.phase)?'':!saved?'자동 저장을 사용할 수 없음':restoredNotice?'저장된 도전 이어서 진행':'이 브라우저에 자동 저장';
+ renderTraining(lesson);
  restoredNotice=false;
 }
 const roundNames=['1라운드','2라운드','결승'];
@@ -92,6 +124,7 @@ function phaseDialog(){const s=game.s;if(s.phase==='bracket'){bracketScreen(true
  $('equipmentBack').onclick=()=>{if(game.backToBracket()){render();phaseDialog()}};
  document.querySelectorAll('[data-start-item]').forEach(b=>b.onclick=()=>{if(game.startItem(b.dataset.startItem)){$('modal').close();render()}});
  }else if(s.phase==='reward'){
+ if(activeTraining()){trainingReward();return;}
  const next=game.isLastBatter?game.nextSchool:null;
  show(`<span class="eyebrow">BATTER OUT</span><h2>${next?'라운드 클리어 · 카드 보상':'다음 승부를 위한 선택'}</h2><p>카드 1장을 덱에 추가하거나 건너뛰세요.</p>${next?`<div class="next-school" id="nextSchool"><strong>다음 상대 · ${next.name} / ${next.style}</strong><span>${next.plan}</span></div>`:''}<div class="choices">${s.choices.map(id=>`<button class="card ${cards[id].type} ${cardTone(cards[id])}" data-reward="${id}">${cardHTML(id)}</button>`).join('')}</div><button class="action" id="skip">건너뛰기</button>`);
  document.querySelectorAll('[data-reward]').forEach(b=>b.onclick=()=>reward(b.dataset.reward));$('skip').onclick=()=>reward();
@@ -120,15 +153,21 @@ function setSession(value){try{if(value)sessionStorage.setItem(sessionKey,'game'
 function sessionWasInGame(){try{return sessionStorage.getItem(sessionKey)==='game'}catch{return false}}
 function enterGame(next,resume=false){
  if($('modal').open)$('modal').close();
- game=next;homeVisible=false;restoredNotice=resume;setSession(true);
+ game=next;homeVisible=false;restoredNotice=resume;setSession(!(next instanceof TrainingGame));
  $('homeScreen').hidden=true;$('gameScreen').hidden=false;
  window.scrollTo(0,0);render();phaseDialog();
  if(resume&&game.s.phase==='play')$('bracket').focus({preventScroll:true});
 }
 function start(){clearRun();enterGame(new Game())}
+function startTutorial(){
+ if(!(game instanceof TrainingGame))gameBeforeTraining=game;
+ enterGame(new TrainingGame());
+}
 function showHome(){
  const leavingGame=!homeVisible;
- if(leavingGame&&isResumable(game))saveRun(game);
+ const leavingTraining=game instanceof TrainingGame;
+ if(leavingTraining){game=gameBeforeTraining||new Game();gameBeforeTraining=null;}
+ else if(leavingGame&&isResumable(game))saveRun(game);
  homeVisible=true;setSession(false);Sound.setScene('menu');
  if($('modal').open)$('modal').close();
  const stored=loadRun(),saved=isResumable(game)?game:isResumable(stored)?stored:null;
@@ -136,8 +175,8 @@ function showHome(){
  renderHome(saved);window.scrollTo(0,0);
  $('homeNew').onclick=()=>{if(!saved){start();return}show('<h2>새 도전을 시작할까요?</h2><p>이어할 수 있는 이전 도전을 지우고 새 대진표를 만듭니다.</p><button class="action" id="confirm">새 도전 시작</button><button class="action" id="close">취소</button>');$('confirm').onclick=start;closeButton()};
  $('homeContinue').onclick=()=>{if(saved)enterGame(saved,true)};
- $('homeSound').onclick=soundSettings;$('homeHelp').onclick=showHelp;$('homeCatalog').onclick=()=>catalog('cards');
- if(leavingGame)$('homeNew').focus({preventScroll:true});
+ $('homeTutorial').onclick=startTutorial;$('homeSound').onclick=soundSettings;$('homeHelp').onclick=showHelp;$('homeCatalog').onclick=()=>catalog('cards');
+ if(leavingGame)$(leavingTraining?'homeTutorial':'homeNew').focus({preventScroll:true});
 }
 function soundSettings(){
  const prefs=Sound.settings;
@@ -194,9 +233,10 @@ function catalog(tab='cards',filter='all'){
  closeButton();
 }
 $('bracket').onclick=()=>{if(game.s.phase==='play')bracketScreen()};
-$('end').onclick=()=>{
+$('end').onclick=event=>{
+ const lesson=activeTraining();
  const before=game.s.hp;const {a,blockedTotal,damage}=game.incoming();
- if(game.endTurn()){if(game.s.hp<before)Sound.play('hit');else if(a.hit>0&&blockedTotal>0&&damage===0)Sound.play('block');render();phaseDialog()}
+ if(game.endTurn()){if(game.s.hp<before)Sound.play('hit');else if(a.hit>0&&blockedTotal>0&&damage===0)Sound.play('block');if(lesson)game.step++;render();phaseDialog();if(lesson)focusTrainingTarget(event)}
 };
 $('gameSound').onclick=soundSettings;
 $('restart').onclick=showHome;
@@ -204,7 +244,7 @@ $('homeBrand').onclick=e=>{e.preventDefault();showHome()};
 $('drawPile').onclick=()=>pile('draw','뽑을 카드 — 이름순');$('discardPile').onclick=()=>pile('discard','버린 카드');$('catalog').onclick=()=>catalog('cards');
 function showHelp(){show('<h2>아웃메이커 전투 안내</h2><p>행동력 3으로 손패 5장을 사용합니다. 타자의 공략치를 0으로 만들면 승리합니다.<br><br>턴 종료 시 상대가 예고한 행동을 합니다. 수비로 막지 못한 만큼 스태미나가 줄고, 0이면 탈락합니다. 준비 행동은 완전 방어 아이템을 발동시키지 않습니다. 6-4-3은 피해를 받지 않으면 발동합니다.<br><br>직전 구종은 턴이 바뀌어도 유지됩니다. 패스트볼로 분류된 카드는 모두 같은 구종입니다.<br><br>시작 대진표는 시드로 정해집니다. 라운드마다 후보 두 학교 중 한 곳이 나오며 3·6·9타자, 총 18타자를 돌파하면 우승입니다. 타자마다 패턴 목록에서 행동을 뽑고, 이번 턴 행동은 미리 표시됩니다. 뒤 학교로 갈수록 같은 행동의 위력이 오릅니다. 각 학교의 마지막 타자는 첫 턴에 고유 패턴을 씁니다. 번트는 공격 대신 상대가 다음 턴에만 쓸 수비력을 얻는 행동입니다. 상대 수비력부터 줄고, 남은 피해가 공략치에 들어갑니다. 2라운드의 3번 뒤와 결승의 3·6번 뒤에 더그아웃이 열립니다. 덱 정리 또는 스태미나 6 회복을 선택합니다. 학교 클리어 시 스태미나 15 회복과 아이템 보상을 얻습니다.<br><br>도감에서 카드 종류별로 효과와 장비를 살펴볼 수 있습니다. 같은 시드에서 같은 선택을 하면 패턴과 보상이 재현됩니다. 진행 상황은 이 브라우저에서 자동 저장되고, 다시 열면 이어집니다. 다른 기기와 동기화되지 않습니다.</p><button class="action" id="patternGuide">타자 패턴 목록</button><button class="action" id="close">닫기</button>');$('patternGuide').onclick=patternGuide;closeButton()}
 $('help').onclick=showHelp;
-$('modal').addEventListener('cancel',e=>{if(!homeVisible&&['bracket','startItem','reward','dugout','brush','itemReward','over','won'].includes(game.s.phase))e.preventDefault()});
+$('modal').addEventListener('cancel',e=>{if(!homeVisible&&((game instanceof TrainingGame&&$('trainingHome'))||['bracket','startItem','reward','dugout','brush','itemReward','over','won'].includes(game.s.phase)))e.preventDefault()});
 if(isResumable(restoredGame)&&sessionWasInGame())enterGame(restoredGame,true);else showHome();
 
 

@@ -48,3 +48,8 @@
  .home-description{margin-bottom:13px}.home-menu{width:100%}
  #homeScreen .home-footer{padding:7px 15px;font-size:9px}
 }
+
+/* Practice lives beside the regular run, not inside the help screen. */
+.home-main-action.home-practice{min-height:46px;background:linear-gradient(105deg,#30445d,#192c45);border-color:#cfac6e;border-left-color:#f0c382;text-align:left}
+.home-main-action.home-practice:not(:disabled):hover{background:linear-gradient(105deg,#405a76,#283c56)}
+.home-practice small{display:block;margin-top:1px;font-size:10px;font-weight:600;color:#f2dbaf}
