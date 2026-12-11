@@ -164,3 +164,22 @@
  .training-mode .energy-wrap,.training-mode .turn-wrap{grid-row:2}
  .training-mode .hand-wrap{grid-row:3}
 }
+
+/* Batter intent: read the action and its number before the supporting copy. */
+.diamond-c .batter-alert .intent[data-kind]{display:flex;align-items:center;gap:8px;min-height:43px;padding:4px 9px;font-style:normal}
+.batter-alert .intent svg{width:29px;height:29px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.batter-alert .intent-value{font-size:clamp(20px,2.35vw,34px);line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:.015em;white-space:nowrap}
+.batter-alert .intent-label{font-size:12px;line-height:1.2;word-break:keep-all;color:#fff5db}
+.diamond-c .batter-alert .intent[data-kind="multi"]{background:linear-gradient(100deg,#8c3323,#763527)}
+.diamond-c .batter-alert .intent[data-kind="block"]{background:linear-gradient(100deg,#27573f,#1d4538);text-shadow:1px 1px #102b19}
+.diamond-c .batter-alert .intent[data-kind="drain"]{background:linear-gradient(100deg,#65457e,#493063);text-shadow:1px 1px #2c133d}
+.diamond-c .batter-alert .intent[data-kind="wait"]{background:linear-gradient(100deg,#364c66,#26374d);text-shadow:1px 1px #182c45}
+@media(max-width:690px){
+ .diamond-c .batter-alert .intent[data-kind]{gap:5px;min-height:36px;padding:3px 6px}
+ .batter-alert .intent svg{width:22px;height:22px}
+ .batter-alert .intent-value{font-size:clamp(18px,5.2vw,29px)}
+ .batter-alert .intent-label{font-size:9px}
+}
+@media(max-width:375px){
+ .batter-alert .intent[data-kind="multi"] .intent-value{font-size:17px;letter-spacing:0}
+}

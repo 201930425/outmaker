@@ -24,6 +24,28 @@ function cardArt(c){return c.art?`<div class="art illustrated"><img src="${asset
 function cardHTML(id,live=false,uid){const c=cards[id];return `<div class="card-heading"><span class="cost">${live?game.cost(c,uid):c.cost}</span><h3>${c.name}</h3></div>${cardKicker(c)}${cardArt(c)}${c.magic?`<span class="magic-cue${live&&game.magicActive(id)?' ready':''}">${live&&game.magicActive(id)?'발동 · ':''}${c.cue}</span>`:''}<p>${c.text}</p>${live&&(c.pitch||['brawl','strikeout'].includes(id))?`<b class="damage-preview">현재 피해 ${game.damagePreview(id)}${game.s.enemyShield?' (수비 반영)':''}</b>`:''}`}
 function actionText(a){return a.block?`공격 없음 · 다음 턴 상대 수비 +${a.block}`:a.drain?`공격 없음 · 다음 턴 내 행동력 -${a.drain}`:a.hit?(a.count>1?`${a.hit} × ${a.count} 피해`:`${a.hit} 피해`):'공격 없음'}
 function currentActionText(a){return a.firstHit===a.hit?actionText(a):a.count>1?`첫 타격 ${a.firstHit} + ${a.hit} × ${a.count-1} 피해`:`${a.firstHit} 피해 · 유인구`}
+const intentIcons={
+ attack:'M4 20l2-2m0 0 10-12a2 2 0 0 1 3 2L8 20H6m0-2 2 2',
+ multi:'M3 17l7-7m4-4 2-2m-9 16 9-9m3-3 2-2M4 14l2-2m11 3 2-2',
+ block:'M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6l-7-3Z',
+ drain:'m13 2-8 12h6l-1 8 9-12h-6l1-8Z',
+ wait:'M6 3h12M6 21h12M8 3v4c0 2 2 3 4 5-2 2-4 3-4 5v4m8-18v4c0 2-2 3-4 5 2 2 4 3 4 5v4',
+};
+function intentDisplay(a){
+ if(a.block)return ['block','+'+a.block,'다음 턴 상대 수비'];
+ if(a.drain)return ['drain','−'+a.drain,'다음 턴 내 행동력'];
+ if(!a.hit)return ['wait','0','공격 없음'];
+ if(a.count>1)return ['multi',a.firstHit===a.hit?`${a.hit} × ${a.count}`:a.count===2?`${a.firstHit} + ${a.hit}`:`${a.firstHit} + ${a.hit} × ${a.count-1}`,'연타'];
+ return ['attack',String(a.firstHit),'타격'];
+}
+function renderIntent(a){
+ const intent=$('intent'),[kind,value,label]=intentDisplay(a);
+ const detail=a.name+' · '+currentActionText(a);
+ intent.dataset.kind=kind;
+ intent.title=detail;
+ intent.setAttribute('aria-label',detail);
+ intent.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${intentIcons[kind]}"/></svg><strong class="intent-value">${value}</strong><span class="intent-label">${label}</span>`;
+}
 function patternGuide(){
  show(`<span class="eyebrow">BATTER SCOUTING</span><h2>타자 유형별 패턴 목록</h2><p>아래 목록은 첫 학교 기준입니다. 두 번째 학교는 타격당 +1 · 상대 수비 +2, 결승은 타격당 +2 · 상대 수비 +4가 적용됩니다. 일부 결승 타자의 고유 타격 보정은 실제 예고에 포함됩니다.</p><div class="boss-guide">${schoolPools.flat().map(school=>`<div><strong>${school.name} · ${school.batters.at(-1).name}</strong><p>${school.boss.note}</p></div>`).join('')}</div><p>같은 행동은 연속으로 뽑히지 않습니다. 준비가 예고한 강공은 다음 턴에 확정됩니다. 이번 턴 예고는 카드 선택이나 새로고침으로 바뀌지 않습니다.</p><div class="pattern-grid">${Object.values(batterTypes).map(({label,moves})=>`<section><h3>${label}</h3><ul>${moves.map(a=>`<li>${a.name} · ${actionText(a)}${a.onlyFirst?' (첫 턴)':a.followOnly?' (준비 후)':a.follow!==undefined?' → '+moves[a.follow].name:''}</li>`).join('')}</ul></section>`).join('')}</div><button class="action" id="close">닫기</button>`);
  closeButton();
@@ -70,15 +92,15 @@ function render(){const s=game.s,e=game.sEnemy,a=game.intent(),lesson=activeTrai
  $('enemyTag').textContent=`${game.isLastBatter?'간판 타자':'상대 타자'} · ${batterTypes[e.type].label} / 학교 ${s.school+1}`;
  $('enemyName').textContent=e.name;$('enemyText').textContent=`${s.enemy} / ${e.hp}`;$('enemyBar').style.width=s.enemy/e.hp*100+'%';
  $('enemyShield').textContent=s.enemyShield;$('enemyShieldRow').classList.toggle('active',s.enemyShield>0);
- $('intent').textContent=`${a.name} · ${currentActionText(a)}`;
+ renderIntent(a);
  $('readNote').textContent=e.boss?`고유 패턴: ${e.boss.title} · ${e.boss.note}`:e.read?'같은 구종 연속 사용 시 해당 카드 피해 -3.':'';
  const next=game.nextIntent();
  $('nextIntent').textContent=game.has('scouting')&&['play','discard','upgrade','discount'].includes(s.phase)?`다음 턴: ${next.name} · ${actionText(next)}`:'';
  $('seedLabel').textContent=`시드 ${s.seed}`;
- const forecast=$('forecast');forecast.hidden=s.phase!=='play';
+ const forecast=$('forecast');forecast.hidden=s.phase!=='play'||!a.hit;
  if(!forecast.hidden){const f=game.incoming();const loss=s.hp-f.hp;
   forecast.dataset.tone=f.hp===0?'out':loss?'risk':'safe';
-  forecast.textContent=a.block?`지금 턴 종료 · 상대 수비력 +${a.block}`:a.drain?`지금 턴 종료 · 다음 턴 내 행동력 -${a.drain}`:!a.hit?'지금 턴 종료 · 공격 없음':f.hp===0?`지금 턴 종료 · 스태미나 -${loss} · 강판`:loss?`지금 턴 종료 · 스태미나 -${loss}`:'지금 턴 종료 · 완전 방어';
+  forecast.textContent=f.hp===0?`턴 종료 시 스태미나 −${loss} · 강판`:loss?`턴 종료 시 스태미나 −${loss}`:'턴 종료 시 완전 방어';
   if(f.trigger)forecast.textContent+=' · 손목밴드 발동';
  }
  $('energy').textContent=s.energy;$('shield').textContent=s.shield;$('last').textContent=s.last||'없음';
