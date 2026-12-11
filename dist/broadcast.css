@@ -129,14 +129,14 @@
 
 /* Catalog tiles stay aligned; the dialog, not each tile, can scroll. */
 .catalog-grid.cards-view .catalog-entry{display:flex;flex-direction:column;min-width:0}
-.diamond+dialog .catalog-grid.cards-view .catalog-entry .card{width:100%;height:285px;min-height:285px;overflow:clip;box-shadow:2px 3px #0620348c;flex:0 0 auto;}
-.diamond+dialog .catalog-grid.cards-view .catalog-entry .card .art.illustrated{flex:0 1 auto;min-height:48px}
-.diamond+dialog .catalog-grid.cards-view .catalog-entry .card .card-heading h3{font-size:14px}
+dialog.diamond-dialog .catalog-grid.cards-view .catalog-entry .card{width:100%;height:285px;min-height:285px;overflow:clip;box-shadow:2px 3px #0620348c;flex:0 0 auto;}
+dialog.diamond-dialog .catalog-grid.cards-view .catalog-entry .card .art.illustrated{flex:0 1 auto;min-height:48px}
+dialog.diamond-dialog .catalog-grid.cards-view .catalog-entry .card .card-heading h3{font-size:14px}
 @media(max-width:690px){
  .catalog-grid.cards-view{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .diamond+dialog .catalog-grid.cards-view .catalog-entry .card{height:213px;min-height:213px}
- .diamond+dialog .catalog-grid.cards-view .catalog-entry .card .card-heading h3{font-size:11px}
- .diamond+dialog .catalog-grid.cards-view .catalog-entry .card p{font-size:10px}
+ dialog.diamond-dialog .catalog-grid.cards-view .catalog-entry .card{height:213px;min-height:213px}
+ dialog.diamond-dialog .catalog-grid.cards-view .catalog-entry .card .card-heading h3{font-size:11px}
+ dialog.diamond-dialog .catalog-grid.cards-view .catalog-entry .card p{font-size:10px}
 }
 
 /* Catalogue categories share tile widths even when a row is not full. */

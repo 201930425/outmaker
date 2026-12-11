@@ -1,4 +1,11 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+// Overlay styling must not depend on where the card feedback layer is inserted.
+assert.match(fs.readFileSync('dist/index.html','utf8'), /<dialog id="modal" class="diamond-dialog">/);
+for(const name of ['diamond','broadcast']){
+ const css=fs.readFileSync('dist/'+name+'.css','utf8');
+ assert.match(css,/dialog\.diamond-dialog [^{]*\.card/);
+ assert.doesNotMatch(css,/\.diamond\s*\+\s*dialog/);
+}
 const fixedOldPatterns=[
  [[8],[12]],[[0],[24]],[[7],[0],[14]],[[4,3],[8]],[[16],[0],[9]],[[0],[18],[5,2]],[[5,3],[0],[20]],[[12],[0],[26]],[[10],[6,3],[0],[28]]
 ];
