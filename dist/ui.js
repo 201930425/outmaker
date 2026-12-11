@@ -24,27 +24,29 @@ function cardArt(c){return c.art?`<div class="art illustrated"><img src="${asset
 function cardHTML(id,live=false,uid){const c=cards[id];return `<div class="card-heading"><span class="cost">${live?game.cost(c,uid):c.cost}</span><h3>${c.name}</h3></div>${cardKicker(c)}${cardArt(c)}${c.magic?`<span class="magic-cue${live&&game.magicActive(id)?' ready':''}">${live&&game.magicActive(id)?'발동 · ':''}${c.cue}</span>`:''}<p>${c.text}</p>${live&&(c.pitch||['brawl','strikeout'].includes(id))?`<b class="damage-preview">현재 피해 ${game.damagePreview(id)}${game.s.enemyShield?' (수비 반영)':''}</b>`:''}`}
 function actionText(a){return a.block?`공격 없음 · 다음 턴 상대 수비 +${a.block}`:a.drain?`공격 없음 · 다음 턴 내 행동력 -${a.drain}`:a.hit?(a.count>1?`${a.hit} × ${a.count} 피해`:`${a.hit} 피해`):'공격 없음'}
 function currentActionText(a){return a.firstHit===a.hit?actionText(a):a.count>1?`첫 타격 ${a.firstHit} + ${a.hit} × ${a.count-1} 피해`:`${a.firstHit} 피해 · 유인구`}
+// Broadcast icons use filled pixel silhouettes, not font glyphs.
+const pixelBat='<path fill="#241c2c" d="M17 2h5v2h2v5h-2v2h-2v2h-2v2h-2v2h-2v2h-3v2H8v2H4v-2H2v-4h2v-2h3v-2h2v-2h2V9h2V7h2V5h2z"/><path fill="#d7863b" d="M18 4h3v2h1v2h-2v2h-2v2h-2v2h-2v2h-2v2H9v2H6v1H4v-3h2v-2h3v-2h2v-2h2v-2h2V8h2V6h1z"/><path fill="#ffe5a0" d="M18 5h3v2h-2v2h-2v2h-2v2h-2v-2h2V9h2V7h1z"/><path fill="#fff0c7" d="M4 18h2v2H4z"/>';
 const intentIcons={
- attack:'M4 20l2-2m0 0 10-12a2 2 0 0 1 3 2L8 20H6m0-2 2 2',
- multi:'M3 17l7-7m4-4 2-2m-9 16 9-9m3-3 2-2M4 14l2-2m11 3 2-2',
- block:'M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6l-7-3Z',
- drain:'m13 2-8 12h6l-1 8 9-12h-6l1-8Z',
- wait:'M6 3h12M6 21h12M8 3v4c0 2 2 3 4 5-2 2-4 3-4 5v4m8-18v4c0 2-2 3-4 5 2 2 4 3 4 5v4',
+ attack:pixelBat+'<path fill="#f58a68" d="M4 3h2v2h2v2H6v2H4V7H2V5h2z"/>',
+ multi:`<path fill="#281d2e" d="M5 4h5v2H8v2H4v2H1V7h2V5h2zM3 12h5v2H6v2H1v-2h2z"/><path fill="#ffb765" d="M4 6h4v1H6v2H2V8h2zM3 13h3v1H2v1H1v-1h2z"/><g transform="translate(7 4) scale(.7)">${pixelBat}</g><path fill="#ffe19a" d="M19 1h2v2h2v2h-2v2h-2V5h-2V3h2z"/>`,
+ block:'<path fill="#152637" d="M3 4h5V2h8v2h5v11h-2v4h-3v2h-2v2h-4v-2H8v-2H5v-4H3z"/><path fill="#46a581" d="M5 6h4V4h6v2h4v9h-2v3h-3v2h-4v-2H7v-3H5z"/><path fill="#8ce0aa" d="M5 6h4V4h3v16h-2v-2H7v-3H5z"/><path fill="#fff1bf" d="M11 7h2v4h4v2h-4v4h-2v-4H7v-2h4z"/>',
+ drain:'<path fill="#241a37" d="M11 2h8v5h-2v3h5v4h-3v3h-3v3h-3v3H7v-5h2v-3H3v-4h3V8h2V5h3z"/><path fill="#b58ef3" d="M12 4h5v3h-2v4h5v2h-3v3h-3v3h-3v2H9v-3h2v-5H5v-2h3V8h2V5h2z"/><path fill="#f9e1ff" d="M12 4h3v3h-2v4h-2v2H8v-2h2V8h2z"/>',
+ wait:'<path fill="#18283e" d="M4 2h16v5h-2v4h-2v2h2v4h2v5H4v-5h2v-4h2v-2H6V7H4z"/><path fill="#7fc5e4" d="M6 4h12v2H6zm0 14h12v2H6zM7 6h10v4h-2v2h-2v1h2v2h2v3H7v-3h2v-2h2v-1H9v-2H7z"/><path fill="#243f5a" d="M9 7h6v3h-2v2h-2v-2H9zm2 7h2v2h2v2H9v-2h2z"/><path fill="#f8da8c" d="M10 8h4v2h-4zm1 3h2v2h-2zm0 4h2v2h2v1H9v-1h2z"/>',
 };
 function intentDisplay(a){
- if(a.block)return ['block','+'+a.block,'다음 턴 상대 수비'];
- if(a.drain)return ['drain','−'+a.drain,'다음 턴 내 행동력'];
- if(!a.hit)return ['wait','0','공격 없음'];
- if(a.count>1)return ['multi',a.firstHit===a.hit?`${a.hit} × ${a.count}`:a.count===2?`${a.firstHit} + ${a.hit}`:`${a.firstHit} + ${a.hit} × ${a.count-1}`,'연타'];
- return ['attack',String(a.firstHit),'타격'];
+ if(a.block)return ['block','+'+a.block];
+ if(a.drain)return ['drain','−'+a.drain];
+ if(!a.hit)return ['wait','0'];
+ if(a.count>1)return ['multi',a.firstHit===a.hit?`${a.hit} × ${a.count}`:a.count===2?`${a.firstHit} + ${a.hit}`:`${a.firstHit} + ${a.hit} × ${a.count-1}`];
+ return ['attack',String(a.firstHit)];
 }
 function renderIntent(a){
- const intent=$('intent'),[kind,value,label]=intentDisplay(a);
+ const intent=$('intent'),[kind,value]=intentDisplay(a);
  const detail=a.name+' · '+currentActionText(a);
  intent.dataset.kind=kind;
  intent.title=detail;
  intent.setAttribute('aria-label',detail);
- intent.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${intentIcons[kind]}"/></svg><strong class="intent-value">${value}</strong><span class="intent-label">${label}</span>`;
+ intent.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${intentIcons[kind]}</svg><strong class="intent-value">${value}</strong>`;
 }
 function patternGuide(){
  show(`<span class="eyebrow">BATTER SCOUTING</span><h2>타자 유형별 패턴 목록</h2><p>아래 목록은 첫 학교 기준입니다. 두 번째 학교는 타격당 +1 · 상대 수비 +2, 결승은 타격당 +2 · 상대 수비 +4가 적용됩니다. 일부 결승 타자의 고유 타격 보정은 실제 예고에 포함됩니다.</p><div class="boss-guide">${schoolPools.flat().map(school=>`<div><strong>${school.name} · ${school.batters.at(-1).name}</strong><p>${school.boss.note}</p></div>`).join('')}</div><p>같은 행동은 연속으로 뽑히지 않습니다. 준비가 예고한 강공은 다음 턴에 확정됩니다. 이번 턴 예고는 카드 선택이나 새로고침으로 바뀌지 않습니다.</p><div class="pattern-grid">${Object.values(batterTypes).map(({label,moves})=>`<section><h3>${label}</h3><ul>${moves.map(a=>`<li>${a.name} · ${actionText(a)}${a.onlyFirst?' (첫 턴)':a.followOnly?' (준비 후)':a.follow!==undefined?' → '+moves[a.follow].name:''}</li>`).join('')}</ul></section>`).join('')}</div><button class="action" id="close">닫기</button>`);
