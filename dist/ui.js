@@ -113,7 +113,10 @@ function render(){const s=game.s,e=game.sEnemy,a=game.intent(),lesson=activeTrai
  $('stageTitle').textContent=`${roundNames[s.school]} · ${game.school.name} · ${s.batter+1} / ${game.school.batters.length} 타자`;
  $('enemyTag').textContent=`${game.isLastBatter?'간판 타자':'상대 타자'} · ${batterTypes[e.type].label} / 학교 ${s.school+1}`;
  $('enemyName').textContent=e.name;$('enemyText').textContent=`${s.enemy} / ${e.hp}`;$('enemyBar').style.width=s.enemy/e.hp*100+'%';
- $('enemyShield').textContent=s.enemyShield;$('enemyShieldRow').classList.toggle('active',s.enemyShield>0);
+ const ward=s.enemyShield||0;
+ $('enemyWardBar').style.width=Math.min(100,ward/e.hp*100)+'%';
+ $('enemyMeter').classList.toggle('has-ward',ward>0);
+ $('enemyShield').textContent=ward;$('enemyShieldRow').classList.toggle('active',ward>0);
  renderIntent(a);
  $('readNote').textContent=e.boss?`고유 패턴: ${e.boss.title} · ${e.boss.note}`:e.read?'같은 구종 연속 사용 시 해당 카드 피해 -3.':'';
  const next=game.nextIntent();

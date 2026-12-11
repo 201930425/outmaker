@@ -98,10 +98,14 @@
 .diamond-c .batter-health .label,.diamond-c .batter-health .enemy-shield{transform:skew(8deg);color:#ffefd0;display:flex;justify-content:space-between;gap:5px;white-space:nowrap}
 .diamond-c .batter-health .label{font-size:clamp(11px,1.05vw,15px);line-height:1.2;font-weight:850}
 .diamond-c .batter-health .label i{color:#ffcf79;font-style:normal}
-.diamond-c .batter-health .bar{height:8px;margin-top:4px;border:1px solid #dbba99;background:#142542;overflow:hidden}
-.diamond-c .batter-health .bar i{background:linear-gradient(#f48876,#b32f44)}
-.diamond-c .batter-health .enemy-shield{font-size:10px;color:#e7d8c3;line-height:1.25;margin-top:4px}
-.diamond-c .batter-health .enemy-shield.active{color:#ffe184;font-weight:900}
+/* Same scale for the red progress and blue barrier; neither changes the other's width. */
+.diamond-c .batter-health .enemy-meter{position:relative;height:12px;margin-top:4px;border:1px solid #dbba99;background:#142542;overflow:hidden}
+.diamond-c .batter-health .progress-fill,.diamond-c .batter-health .ward-fill{position:absolute;left:0;width:0}
+.diamond-c .batter-health .progress-fill{bottom:0;height:100%;background:linear-gradient(#f48876,#b32f44);transition:width .25s,height .22s}
+.diamond-c .batter-health .ward-fill{top:0;height:45%;background:linear-gradient(#a5efff 8%,#58c6fc 38%,#267cdb);box-shadow:0 1px 0 #142542;transition:width .25s}
+.diamond-c .enemy-meter.has-ward .progress-fill{height:55%}
+.diamond-c .batter-health .enemy-shield{font-size:10px;color:#e7d8bc;line-height:1.25;margin-top:4px}
+.diamond-c .batter-health .enemy-shield.active,.diamond-c .batter-health .enemy-shield.active b{color:#a4e4ff;font-weight:900}
 
 /* Fixed hand slots. Only the portrait flexes to make room for long effects. */
 .diamond-c #hand{--hand-card-height:clamp(210px,calc(183px + 2.7vw),224px);align-items:start;gap:6px}
