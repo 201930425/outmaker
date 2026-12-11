@@ -18,7 +18,7 @@ const cardTuning = {
   "shake": {"cost": 0, "drawCards": 2},
   "power": {"cost": 1, "bonusDamage": 4},
   "aggressive": {"cost": 0, "damageMultiplier": 2, "vulnerabilityPercent": 50},
-  "tempo": {"cost": 2, "discount": 1},
+  "tempo": {"cost": 1, "discount": 1},
   "grip": {"cost": 1, "upgrade": 3},
   "training": {"cost": 2, "upgrade": 6},
   "crisis": {"cost": 1, "block": 3, "nextEnergy": 1},
