@@ -90,7 +90,7 @@ function useHandCard(event,card,def,lesson){
  const before={enemy:s.enemy,ward:s.enemyShield,shield:s.shield};
  const origin=event.currentTarget.getBoundingClientRect();
  const combo=!!def.pitch&&!!s.last&&s.last!==def.pitch;
- const proc=was==='play'&&((card.id==='counterFast'&&s.lastFullBlock)||(def.magic&&s.charge>0)||(combo&&!s.comboUsed&&game.has('timer')));
+ const proc=was==='play'&&((card.id==='counterFast'&&current.counterReady())||(def.magic&&s.charge>0)||(combo&&!s.comboUsed&&game.has('timer')));
  if(!current.choose(card.uid))return;
  if(lesson)current.step++;
  render();
@@ -129,7 +129,7 @@ function render(){const s=game.s,e=game.sEnemy,a=game.intent(),lesson=activeTrai
   if(f.trigger)forecast.textContent+=' · 손목밴드 발동';
  }
  $('energy').textContent=s.energy;$('shield').textContent=s.shield;$('last').textContent=s.last||'없음';
- const statuses=[...Object.entries(s.buffs).map(([k,v])=>`${k} +${v}`),s.power?`패스트볼 +${s.power}`:'',s.tempo?`연계 비용 -${cards.tempo.discount}`:'',s.turnDouble?`모든 구종 피해 ×${cards.doubleplay.damageMultiplier}`:'',s.aggressive?`다음 패스트볼 ×${cards.aggressive.damageMultiplier}`:'',s.vulnerable?`받는 피해 +${cards.aggressive.vulnerabilityPercent}%`:'',s.clutch?'승부처 대기':'',s.doubleReady?'6-4-3 대기':'',s.crisis?`위기관리 ${s.crisis}`:'',s.retain?'남은 수비력 전부 유지':'',s.defenseLocked?'수비 카드 사용 불가':'',s.lockNext?'다음 턴 수비 금지':'',s.nextPitchBonus?"다음 구종 +"+s.nextPitchBonus:'',s.enemyBonus?"상대 타격 +"+s.enemyBonus:'',s.echoReady?`메아리 대기 · 커브 외 첫 구종 +${cards.echoCurve.echoDamage}`:'',s.echoNext?'다음 턴 메아리 예약':'',s.charge?`불씨 ${s.charge}/${buildTuning.chargeCap} · 다음 마구 +${s.charge*buildTuning.chargeDamage}`:'',s.lastFullBlock?'직전 공격 완전 방어 · 역습 가능':'',s.goldReady&&game.has('gold')&&!s.pitchCount?'골든 글러브 대기':'',s.lastFullBlock&&game.has('textbook')&&!s.textbookUsed?'수비 교본 대기':'',s.turn===1&&s.defenseCount>0&&!s.pitchCount&&game.has('spikes')?'스파이크 대기':''].filter(Boolean);
+ const statuses=[...Object.entries(s.buffs).map(([k,v])=>`${k} +${v}`),s.power?`패스트볼 +${s.power}`:'',s.tempo?`연계 비용 -${cards.tempo.discount}`:'',s.turnDouble?`모든 구종 피해 ×${cards.doubleplay.damageMultiplier}`:'',s.aggressive?`다음 패스트볼 ×${cards.aggressive.damageMultiplier}`:'',s.vulnerable?`받는 피해 +${cards.aggressive.vulnerabilityPercent}%`:'',s.clutch?'승부처 대기':'',s.doubleReady?'6-4-3 대기':'',s.crisis?`위기관리 ${s.crisis}`:'',s.retain?'남은 수비력 전부 유지':'',s.defenseLocked?'수비 카드 사용 불가':'',s.lockNext?'다음 턴 수비 금지':'',s.nextPitchBonus?"다음 구종 +"+s.nextPitchBonus:'',s.enemyBonus?"상대 타격 +"+s.enemyBonus:'',s.echoReady?`메아리 대기 · 커브 외 첫 구종 +${cards.echoCurve.echoDamage}`:'',s.echoNext?'다음 턴 메아리 예약':'',s.charge?`불씨 ${s.charge}/${buildTuning.chargeCap} · 다음 마구 +${s.charge*buildTuning.chargeDamage}`:'',s.lastFullBlock?'직전 공격 완전 방어':'',game.counterReady()&&s.hand.some(c=>c.id==='counterFast')?'역습 포심 발동 가능':'',s.goldReady&&game.has('gold')&&!s.pitchCount?'골든 글러브 대기':'',s.lastFullBlock&&game.has('textbook')&&!s.textbookUsed?'수비 교본 대기':'',s.turn===1&&s.defenseCount>0&&!s.pitchCount&&game.has('spikes')?'스파이크 대기':''].filter(Boolean);
  $('buff').textContent=statuses.join(' · ')||'없음';$('turn').textContent=s.turn;$('end').disabled=s.phase!=='play'||(!!lesson&&lesson.target!=='end');
  $('drawCount').textContent=s.draw.length;$('discardCount').textContent=s.discard.length;$('exile').textContent=`소멸 ${s.exile.length}장 · 전체 덱 ${s.deck.length}장`;
  $('route').innerHTML=game.route.map((school,i)=>`<span class="node ${i<=s.school?'active':''}" title="${school.name}"></span>`).join('');

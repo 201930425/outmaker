@@ -43,7 +43,7 @@ const cardTuning = {
   "meteorFast": {"cost": 2, "damage": 11, "bonusDamage": 5},
   "tideChange": {"cost": 1, "damage": 4, "multiBlock": 6},
   "thunderSinker": {"cost": 1, "damage": 4, "bonusDamage": 5},
-  "eclipseFork": {"cost": 2, "damage": 8, "hpPercent": 30, "healCap": 5},
+  "eclipseFork": {"cost": 2, "damage": 8, "healCap": 5},
   "counterFast": {"cost": 1, "damage": 5, "bonusDamage": 7},
   "emberChange": {"cost": 1, "damage": 4, "chargeGain": 2, "block": 3},
   "pickoff": {"cost": 1, "block": 5, "bonusDamage": 3}

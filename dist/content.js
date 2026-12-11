@@ -5,7 +5,7 @@ const magicTemplates = {
  meteorFast:{name:'유성 포심',pitch:'패스트볼',magic:'meteor',cue:'상대가 공격하지 않을 때',describe:n=>`피해 ${n.damage}. 상대가 이번 턴 공격하지 않으면 추가 피해 ${n.bonusDamage}.`},
  tideChange:{name:'파도 체인지업',pitch:'체인지업',magic:'tide',cue:'상대 연타 대응',describe:n=>`피해 ${n.damage}. 상대가 두 번 이상 타격할 예정이라면 수비력 ${n.multiBlock}.`},
  thunderSinker:{name:'번개 싱커',pitch:'싱커',magic:'thunder',cue:'수비 후 역공',describe:n=>`피해 ${n.damage}. 상대가 공격하고 지금 수비력으로 스태미나 손실이 없다면 추가 피해 ${n.bonusDamage}.`},
- eclipseFork:{name:'월식 포크',pitch:'포크볼',magic:'eclipse',cue:'스태미나 위기',exhaust:true,describe:n=>`피해 ${n.damage}. 스태미나 ${n.hpPercent}% 이하라면 실제 피해만큼 최대 ${n.healCap} 회복. 소멸.`},
+ eclipseFork:{name:'월식 포크',pitch:'포크볼',magic:'eclipse',cue:'피해량만큼 회복',exhaust:true,describe:n=>`피해 ${n.damage}. 실제로 준 피해만큼 스태미나를 최대 ${n.healCap} 회복. 소멸.`},
 };
 const ordinaryTemplates={
  fast:{name:'포심',type:'pitch',pitch:'패스트볼',describe:n=>`피해 ${n.damage}.`},
@@ -44,7 +44,7 @@ const ordinaryTemplates={
  catcherBlock:{name:'포수의 블로킹',type:'defense',describe:n=>`수비력 ${n.block}. 상대가 연타를 예고했다면 수비력 +${n.multiBlock}.`},
  moundVisit:{name:'마운드 방문',type:'tactic',exhaust:true,describe:n=>`상대가 공격하지 않는 턴에만 사용. 스태미나 ${n.heal} 회복, 다음 턴 카드 ${n.nextDraw}장 추가. 소멸.`},
  lowSinker:{name:'낮게 제구',type:'pitch',pitch:'싱커',describe:n=>`피해 ${n.damage}. 수비력 ${n.block}. 이번 턴 수비 카드를 먼저 사용했다면 수비력 ${n.block+n.defenseBonus}.`},
- counterFast:{name:'역습 포심',type:'pitch',pitch:'패스트볼',art:'card-art/fast.webp',describe:n=>`피해 ${n.damage}. 직전 상대 턴의 공격 피해를 모두 막았으면 +${n.bonusDamage}.`},
+ counterFast:{name:'역습 포심',type:'pitch',pitch:'패스트볼',art:'card-art/fast.webp',describe:n=>`피해 ${n.damage}. 첫 턴이거나 직전 상대 턴에 스태미나를 잃지 않았다면 추가 피해 ${n.bonusDamage}.`},
  emberChange:{name:'불씨 체인지업',type:'pitch',pitch:'체인지업',art:'card-art/change.webp',describe:n=>`피해 ${n.damage}, 수비력 ${n.block}. 불씨 +${n.chargeGain}(최대 ${buildTuning.chargeCap}). 다음 마구가 전부 소모해 불씨당 피해 +${buildTuning.chargeDamage}.`},
  pickoff:{name:'1루 견제',type:'defense',describe:n=>`수비력 ${n.block}. 이번 턴 다음 구종 피해 +${n.bonusDamage}.`},
 };

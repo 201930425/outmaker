@@ -161,15 +161,24 @@ setup(['tideChange','tideChange']);use('tideChange');assert.equal(g.s.shield,0);
 setup(['thunderSinker']);g.s.shield=7;assert.equal(g.damage('thunderSinker'),4);g.s.shield=8;assert.equal(damage('thunderSinker'),9);
 setup(['thunderSinker']);g.s.batter=1;g.s.shield=20;assert.equal(g.damage('thunderSinker'),4);
 setup(['eclipseFork']);g.s.hp=18;g.s.enemyShield=6;assert.equal(damage('eclipseFork'),2);assert.equal(g.s.hp,20);assert.equal(g.s.exile[0].id,'eclipseFork');
-setup(['eclipseFork']);g.s.hp=19;use('eclipseFork');assert.equal(g.s.hp,19);
+setup(['eclipseFork']);g.s.hp=45;assert.ok(g.magicActive('eclipseFork'));use('eclipseFork');assert.equal(g.s.hp,50);
+setup(['eclipseFork']);g.s.hp=58;use('eclipseFork');assert.equal(g.s.hp,60);
+setup(['eclipseFork']);g.s.hp=45;g.s.enemyShield=8;use('eclipseFork');assert.equal(g.s.hp,45);
 setup(['eclipseFork']);g.s.hp=10;g.s.enemy=2;use('eclipseFork');assert.equal(g.s.hp,12);
 
 assert.equal(Object.keys(cardFamily).length,Object.keys(cards).length);
 assert.equal(Object.values(buildFamilies).flatMap(f=>f.ids).length,Object.keys(cards).length);
 for(const id of Object.keys(cards))assert.ok(cardFamily[id],id);
-setup(['counterFast','guard','strong']);assert.equal(damage('counterFast'),5);use('strong');assert.ok(g.endTurn());assert.ok(g.s.lastFullBlock);g.s.hand=[g.instance('counterFast')];assert.equal(damage('counterFast'),12);
-setup(['counterFast']);g.s.batter=1;assert.ok(g.endTurn());assert.equal(g.s.lastFullBlock,false);g.s.hand=[g.instance('counterFast')];assert.equal(damage('counterFast'),5);
-setup(['counterFast']);g.s.shield=7;assert.ok(g.endTurn());assert.equal(g.s.lastFullBlock,false);g.s.hand=[g.instance('counterFast')];assert.equal(damage('counterFast'),5);
+setup(['counterFast','guard','strong']);assert.equal(g.damagePreview('counterFast'),'12');assert.equal(damage('counterFast'),12);use('strong');assert.ok(g.endTurn());assert.ok(g.s.lastFullBlock);g.s.hand=[g.instance('counterFast')];assert.equal(damage('counterFast'),12);
+setup(['counterFast'],['textbook']);g.s.batter=1;assert.ok(g.endTurn());assert.equal(g.s.lastFullBlock,false);assert.equal(g.s.lastTurnNoDamage,true);assert.ok(g.counterReady());assert.equal(g.textbookReady(cards.slider),false);
+assert.ok(saveRun(g,memory));assert.ok(loadRun(memory).counterReady());g.s.hand=[g.instance('counterFast')];assert.equal(damage('counterFast'),12);
+setup(['counterFast']);g.s.shield=7;assert.ok(g.endTurn());assert.equal(g.s.lastFullBlock,false);assert.equal(g.s.lastTurnNoDamage,false);g.s.hand=[g.instance('counterFast')];assert.equal(damage('counterFast'),5);
+g.battle();assert.equal(g.s.lastTurnNoDamage,false);assert.ok(g.counterReady());
+{
+ const old=new Game(39);old.begin();old.startItem(old.s.choices[0]);delete old.s.lastTurnNoDamage;old.s.turn=2;old.s.lastFullBlock=true;
+ assert.ok(saveRun(old,memory));assert.ok(loadRun(memory).counterReady());
+ old.s.lastFullBlock=false;assert.ok(saveRun(old,memory));assert.equal(loadRun(memory).counterReady(),false);
+}
 setup(['emberChange','emberChange','fast','meteorFast','ghostSlider']);
 assert.equal(damage('emberChange'),4);assert.equal(g.s.shield,3);assert.equal(g.s.charge,2);assert.equal(damage('emberChange'),4);assert.equal(g.s.charge,3);
 assert.equal(damage('fast'),6);assert.equal(g.s.charge,3);

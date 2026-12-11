@@ -51,7 +51,7 @@ function playRun(seed,style,forcedItem){
     if(c.id==='bait'&&combo&&need)value+=Math.min(need,c.def.hitReduction);
     if(c.id==='emberChange'&&style==='magic')value+=s.charge<buildTuning.chargeCap?(s.hand.some(x=>cards[x.id].magic)?6:3):0;
     if(c.def.magic&&style==='magic'&&!s.charge&&hand.some(x=>x.id==='emberChange'&&x.cost+c.cost<=s.energy))value*=.5;
-    if(c.id==='counterFast'&&s.lastFullBlock&&style==='counter')value+=2;
+    if(c.id==='counterFast'&&g.counterReady()&&style==='counter')value+=2;
     return value/(c.cost||.6);
   }
   const block=hand.filter(x=>need&&x.block).sort((a,b)=>((Math.min(need,b.block)+b.damage*.2)/(b.cost||.6))-((Math.min(need,a.block)+a.damage*.2)/(a.cost||.6)))[0];
@@ -60,7 +60,7 @@ function playRun(seed,style,forcedItem){
   const c=heal||lethal||tactical||(block&&!potentialKill&&(need>=s.hp||style==='counter'||attack[0]?.block<need)?block:null)||attack[0]||hand.find(x=>['shake','breathe','crisis'].includes(x.id));
   if(!c){totalTurns++;g.endTurn();continue}
   if(c.def.pitch&&s.last&&c.def.pitch!==s.last)stats.combo++;
-  if(c.id==='counterFast'&&s.lastFullBlock)stats.counter++;
+  if(c.id==='counterFast'&&g.counterReady())stats.counter++;
   if(c.def.magic&&s.charge){stats.charged++;stats.spent+=s.charge}
   if(start==='gold'&&g.gearPitch(c.def)?.gold||start==='spikes'&&g.gearPitch(c.def)?.spikes||start==='textbook'&&g.textbookReady(c.def)||start==='rosin'&&s.fastCount===0&&c.def.pitch==='패스트볼'||start==='weight'&&c.def.pitch==='패스트볼')stats.starterProc++;
   if(!g.play(c.uid))throw Error('Card did not play');
