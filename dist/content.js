@@ -114,6 +114,12 @@ const firstSchoolOffers=[
  {combo:['curve','dropCurve','bait'],counter:['counterFast'],magic:['emberChange']},
  {combo:['strikeout','change','tempo'],counter:['catcherBlock','strong','organize'],magic:['meteorFast','ghostSlider','echoCurve','eclipseFork']}
 ];
+// Core enablers and payoffs are offered in pairs without removing off-build options.
+const buildPairs={
+ combo:[['curve','bait','tempo','change'],['dropCurve','strikeout','brawl','slider']],
+ counter:[['strong','catcherBlock','organize','dive','lowSinker','tideChange','sinker','pickoff','extreme'],['counterFast','splitter','doubleplay','thunderSinker','clutch']],
+ magic:[['emberChange'],['ghostSlider','echoCurve','meteorFast','eclipseFork']],
+};
 const items = {
  weight:{name:'웨이트 볼',build:'강속구',text:'모든 패스트볼 피해 +2.'},
  rosin:{name:'로진백',build:'강속구',text:'매 턴 첫 패스트볼의 비용 -1. 최소 0.'},
@@ -147,6 +153,10 @@ const batterTypes={
  series:{label:'연타형',moves:[action('연속 타격',5,3),action('빠른 배트',7,2),action('스윙 조정',0,1,{follow:3}),action('강한 타구',20,1,{followOnly:true})]},
  reader:{label:'배합 간파형',moves:[action('높은 공 노리기',11),action('구종을 기다림',0,1,{follow:2}),action('익숙한 구종 타격',17,1,{followOnly:true}),action('맞춰 치기',5,2),action('번트',0,1,{block:7})]},
  captain:{label:'커트·장타형',moves:[action('날카로운 타구',10),action('끈질긴 커트',6,3),action('결정적인 한 방 준비',0,1,{follow:3}),action('풀 스윙',28,1,{followOnly:true}),action('강한 라인드라이브',14)]}
+};
+const batterTiming={
+ slugger:{bait:'패스트볼',answer:'체인지업',signal:'빠른 공을 노림',result:'헛스윙'},
+ patient:{bait:'체인지업',answer:'패스트볼',signal:'느린 공을 기다림',result:'타이밍 뺏기'},
 };
 const roundSizes=[3,6,9];
 const schoolBonuses=[{hit:0,block:0},{hit:1,block:2},{hit:2,block:4}];

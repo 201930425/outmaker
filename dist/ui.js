@@ -21,9 +21,13 @@ function assetSrc(path){return typeof inlineCardArt!=='undefined'?inlineCardArt[
 function itemArt(id,klass='item-portrait'){return `<img class="${klass}" src="${assetSrc('item-art/'+id+'.webp')}" alt="" draggable="false">`}
 function itemInfo(id){const item=items[id];return `${itemArt(id)}<small>${item.build}</small><h3>${item.name}</h3><p>${item.text}</p>`}
 function cardArt(c){return c.art?`<div class="art illustrated"><img src="${assetSrc(c.art)}" alt="" draggable="false"></div>`:`<div class="art">${icons[c.type]}</div>`}
-function cardHTML(id,live=false,uid){const c=cards[id];return `<div class="card-heading"><span class="cost">${live?game.cost(c,uid):c.cost}</span><h3>${c.name}</h3></div>${cardKicker(c)}${cardArt(c)}${c.magic?`<span class="magic-cue${live&&game.magicActive(id)?' ready':''}">${live&&game.magicActive(id)?'발동 · ':''}${c.cue}</span>`:''}<p>${c.text}</p>${live&&(c.pitch||['brawl','strikeout'].includes(id))?`<b class="damage-preview">현재 피해 ${game.damagePreview(id)}${game.s.enemyShield?' (수비 반영)':''}</b>`:''}`}
+function pitchReadCue(c){
+ const effect=game.timingEffect(c);
+ return effect?.bonus?`<span class="read-cue good">${effect.label} +${effect.bonus}</span>`:effect?.risk?`<span class="read-cue risk">첫 타격 +${effect.risk} 주의</span>`:'';
+}
+function cardHTML(id,live=false,uid){const c=cards[id];return `<div class="card-heading"><span class="cost">${live?game.cost(c,uid):c.cost}</span><h3>${c.name}</h3></div>${cardKicker(c)}${cardArt(c)}${c.magic?`<span class="magic-cue${live&&game.magicActive(id)?' ready':''}">${live&&game.magicActive(id)?'발동 · ':''}${c.cue}</span>`:''}<p>${c.text}</p>${live&&(c.pitch||['brawl','strikeout'].includes(id))?`<b class="damage-preview">현재 피해 ${game.damagePreview(id)}${game.s.enemyShield?' (수비 반영)':''}${pitchReadCue(c)}</b>`:''}`}
 function actionText(a){return a.block?`공격 없음 · 다음 턴 상대 수비 +${a.block}`:a.drain?`공격 없음 · 다음 턴 내 행동력 -${a.drain}`:a.hit?(a.count>1?`${a.hit} × ${a.count} 피해`:`${a.hit} 피해`):'공격 없음'}
-function currentActionText(a){return a.firstHit===a.hit?actionText(a):a.count>1?`첫 타격 ${a.firstHit} + ${a.hit} × ${a.count-1} 피해`:`${a.firstHit} 피해 · 유인구`}
+function currentActionText(a){return a.firstHit===a.hit?actionText(a):a.count>1?`첫 타격 ${a.firstHit} + ${a.hit} × ${a.count-1} 피해`:`첫 타격 ${a.firstHit} 피해`}
 // Broadcast icons use filled pixel silhouettes, not font glyphs.
 const pixelBat='<path fill="#241c2c" d="M17 2h5v2h2v5h-2v2h-2v2h-2v2h-2v2h-2v2h-3v2H8v2H4v-2H2v-4h2v-2h3v-2h2v-2h2V9h2V7h2V5h2z"/><path fill="#d7863b" d="M18 4h3v2h1v2h-2v2h-2v2h-2v2h-2v2h-2v2H9v2H6v1H4v-3h2v-2h3v-2h2v-2h2v-2h2V8h2V6h1z"/><path fill="#ffe5a0" d="M18 5h3v2h-2v2h-2v2h-2v2h-2v-2h2V9h2V7h1z"/><path fill="#fff0c7" d="M4 18h2v2H4z"/>';
 const intentIcons={
@@ -33,23 +37,34 @@ const intentIcons={
  drain:'<path fill="#241a37" d="M11 2h8v5h-2v3h5v4h-3v3h-3v3h-3v3H7v-5h2v-3H3v-4h3V8h2V5h3z"/><path fill="#b58ef3" d="M12 4h5v3h-2v4h5v2h-3v3h-3v3h-3v2H9v-3h2v-5H5v-2h3V8h2V5h2z"/><path fill="#f9e1ff" d="M12 4h3v3h-2v4h-2v2H8v-2h2V8h2z"/>',
  wait:'<path fill="#18283e" d="M4 2h16v5h-2v4h-2v2h2v4h2v5H4v-5h2v-4h2v-2H6V7H4z"/><path fill="#7fc5e4" d="M6 4h12v2H6zm0 14h12v2H6zM7 6h10v4h-2v2h-2v1h2v2h2v3H7v-3h2v-2h2v-1H9v-2H7z"/><path fill="#243f5a" d="M9 7h6v3h-2v2h-2v-2H9zm2 7h2v2h2v2H9v-2h2z"/><path fill="#f8da8c" d="M10 8h4v2h-4zm1 3h2v2h-2zm0 4h2v2h2v1H9v-1h2z"/>',
 };
-function intentDisplay(a){
+function intentDisplay(a,forced){
  if(a.block)return ['block','+'+a.block];
  if(a.drain)return ['drain','−'+a.drain];
- if(!a.hit)return ['wait','0'];
+ if(!a.hit)return forced?['prep','다음 턴 강공']:['wait','공격 없음'];
  if(a.count>1)return ['multi',a.firstHit===a.hit?`${a.hit} × ${a.count}`:a.count===2?`${a.firstHit} + ${a.hit}`:`${a.firstHit} + ${a.hit} × ${a.count-1}`];
  return ['attack',String(a.firstHit)];
 }
 function renderIntent(a){
- const intent=$('intent'),[kind,value]=intentDisplay(a);
- const detail=a.name+' · '+currentActionText(a);
+ const intent=$('intent'),forced=game.forcedNextAttack(a),[kind,value]=intentDisplay(a,forced);
+ const detail=a.name+' · '+currentActionText(a)+(forced?' · 다음 턴 강공 확정':'');
+
  intent.dataset.kind=kind;
  intent.title=detail;
  intent.setAttribute('aria-label',detail);
- intent.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${intentIcons[kind]}</svg><strong class="intent-value">${value}</strong>`;
+ intent.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${intentIcons[kind]||intentIcons.wait}</svg><strong class="intent-value">${value}</strong>`;
+}
+function renderTiming(){
+ const read=$('batterTiming'),s=game.s,mode=game.timing;
+ const visible=mode&&['play','discard','upgrade','discount'].includes(s.phase)&&s.timingState!=='spent';
+ read.hidden=!visible;
+ if(!visible){read.textContent='';return;}
+ const ready=s.timingState==='ready';
+ read.dataset.ready=String(ready);
+ read.textContent=ready?mode.signal+' · '+mode.answer+' +'+batterTimingTuning.readDamage
+ :mode.bait+' → '+mode.answer+'에 약함';
 }
 function patternGuide(){
- show(`<span class="eyebrow">BATTER SCOUTING</span><h2>타자 유형별 패턴 목록</h2><p>아래 목록은 첫 학교 기준입니다. 두 번째 학교는 타격당 +1 · 상대 수비 +2, 결승은 타격당 +2 · 상대 수비 +4가 적용됩니다. 일부 결승 타자의 고유 타격 보정은 실제 예고에 포함됩니다.</p><div class="boss-guide">${schoolPools.flat().map(school=>`<div><strong>${school.name} · ${school.batters.at(-1).name}</strong><p>${school.boss.note}</p></div>`).join('')}</div><p>같은 행동은 연속으로 뽑히지 않습니다. 준비가 예고한 강공은 다음 턴에 확정됩니다. 이번 턴 예고는 카드 선택이나 새로고침으로 바뀌지 않습니다.</p><div class="pattern-grid">${Object.values(batterTypes).map(({label,moves})=>`<section><h3>${label}</h3><ul>${moves.map(a=>`<li>${a.name} · ${actionText(a)}${a.onlyFirst?' (첫 턴)':a.followOnly?' (준비 후)':a.follow!==undefined?' → '+moves[a.follow].name:''}</li>`).join('')}</ul></section>`).join('')}</div><button class="action" id="close">닫기</button>`);
+ show(`<span class="eyebrow">BATTER SCOUTING</span><h2>타자 유형별 패턴 목록</h2><p>아래 목록은 첫 학교 기준입니다. 두 번째 학교는 타격당 +1 · 상대 수비 +2, 결승은 타격당 +2 · 상대 수비 +4가 적용됩니다. 일부 결승 타자의 고유 타격 보정은 실제 예고에 포함됩니다.</p><div class="boss-guide">${schoolPools.flat().map(school=>`<div><strong>${school.name} · ${school.batters.at(-1).name}</strong><p>${school.boss.note}</p></div>`).join('')}</div><p>같은 행동은 연속으로 뽑히지 않습니다. 준비가 예고한 강공은 다음 턴에 확정됩니다. 타자의 기본 행동은 새로고침으로 바뀌지 않습니다. 장타형은 패스트볼 → 체인지업, 선구안형은 체인지업 → 패스트볼에 약합니다. 타석당 한 번, 노림수가 생긴 뒤 다음 구종에만 적용됩니다.</p><div class="pattern-grid">${Object.values(batterTypes).map(({label,moves})=>`<section><h3>${label}</h3><ul>${moves.map(a=>`<li>${a.name} · ${actionText(a)}${a.onlyFirst?' (첫 턴)':a.followOnly?' (준비 후)':a.follow!==undefined?' → '+moves[a.follow].name:''}</li>`).join('')}</ul></section>`).join('')}</div><button class="action" id="close">닫기</button>`);
  closeButton();
 }
 function show(html){$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
@@ -87,17 +102,21 @@ function trainingReward(){
 }
 function useHandCard(event,card,def,lesson){
  const current=game,s=current.s,was=s.phase;
- const before={enemy:s.enemy,ward:s.enemyShield,shield:s.shield};
+ const before={enemy:s.enemy,ward:s.enemyShield,shield:s.shield,charge:s.charge};
  const origin=event.currentTarget.getBoundingClientRect();
  const combo=!!def.pitch&&!!s.last&&s.last!==def.pitch;
- const proc=was==='play'&&((card.id==='counterFast'&&current.counterReady())||(def.magic&&s.charge>0)||(combo&&!s.comboUsed&&game.has('timer')));
+ const timing=was==='play'?current.timingEffect(def):null;
+ const proc=was==='play'&&(!!timing?.bonus||(card.id==='counterFast'&&current.counterReady())||(def.magic&&s.charge>0)||(combo&&!s.comboUsed&&game.has('timer')));
  if(!current.choose(card.uid))return;
  if(lesson)current.step++;
  render();
  let delay=0;
  if(was==='play'){
   const damage=before.enemy-s.enemy,ward=before.ward-s.enemyShield,guard=s.shield-before.shield;
-  delay=cardUseFeedback({def,origin,combo,proc,damage,ward,guard,finisher:s.enemy===0});
+  const chargeGain=s.charge-before.charge;
+  const note=timing?.bonus?timing.label:timing?.risk?'노림수 적중':chargeGain>0?'불씨 +'+chargeGain
+   :def.magic&&chargeGain<0?'불씨 '+(-chargeGain)+' 소모':card.id==='counterFast'&&current.counterReady()?'역습':null;
+  delay=cardUseFeedback({def,origin,combo,proc,damage,ward,guard,note,wardBroken:before.ward>0&&s.enemyShield===0,finisher:s.enemy===0});
  }
  if(delay&&['reward','won'].includes(s.phase)){
   const pending=s.phase;
@@ -135,7 +154,7 @@ function render(){const s=game.s,e=game.sEnemy,a=game.intent(),lesson=activeTrai
  $('enemyWardBar').style.width=Math.min(100,ward/e.hp*100)+'%';
  $('enemyMeter').classList.toggle('has-ward',ward>0);
  $('enemyShield').textContent=ward;$('enemyShieldRow').classList.toggle('active',ward>0);
- renderIntent(a);
+ renderIntent(a);renderTiming();
  $('readNote').textContent=e.boss?`고유 패턴: ${e.boss.title} · ${e.boss.note}`:e.read?'같은 구종 연속 사용 시 해당 카드 피해 -3.':'';
  const next=game.nextIntent();
  $('nextIntent').textContent=game.has('scouting')&&['play','discard','upgrade','discount'].includes(s.phase)?`다음 턴: ${next.name} · ${actionText(next)}`:'';

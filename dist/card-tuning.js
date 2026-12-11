@@ -1,6 +1,7 @@
-// 카드 46장의 게임 수치. 일러스트나 카드 설명을 직접 바꿀 필요가 없습니다.
-const counterItemTuning = {goldDamage: 5, goldThreshold: 6, textbookDiscount: 1, textbookDraw: 1, spikesDamage: 6};
+// 카드 45장의 게임 수치. 일러스트나 카드 설명을 직접 바꿀 필요가 없습니다.
+const counterItemTuning = {goldDamage: 5, goldThreshold: 5, textbookDiscount: 1, textbookDraw: 1, spikesDamage: 6};
 const buildTuning = {chargeCap: 3, chargeDamage: 4};
+const batterTimingTuning = {readDamage: 4, repeatHit: 3};
 const cardTuning = {
   "fast": {"cost": 1, "damage": 6},
   "two": {"cost": 2, "damage": 14},

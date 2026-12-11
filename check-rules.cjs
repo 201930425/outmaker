@@ -250,5 +250,52 @@ for(let seed=0;seed<512;seed++){
  }
 }
 assert.equal(offered.size,6);
-console.log('PASS: 45 cards, 19 items; existing rules and 8 routes, 512 seeds, early rewards, pivot, counter, ember spending, old-save migration, and practice at-bat');
+// Equal hand and incoming attack: the productive order changes by batter,
+ // while the no-reaction control treats the two orders alike.
+function timingFixture(type,action=0){
+ const run=new Game(0);
+ Object.defineProperty(run,'sEnemy',{value:{type,name:'타자',hp:50,hitBonus:0,
+ pattern:[{name:'공격',hit:5,count:1},{name:'쉼',hit:0,count:1}]}});
+ run.battle();
+ Object.assign(run.s,{action,nextAction:1-action,energy:3,hand:['fast','change','guard','fast'].map(id=>run.instance(id))});
+ return run;
+}
+function sameHand(type,order){
+ const run=timingFixture(type);
+ for(const id of ['guard',...order])assert.ok(run.play(run.s.hand.find(c=>c.id===id).uid));
+ assert.equal(run.incoming().damage,0);
+ return 50-run.s.enemy;
+}
+const fastFirst=['fast','change'],changeFirst=['change','fast'];
+assert.equal(sameHand('attack',fastFirst),sameHand('attack',changeFirst));
+assert.equal(sameHand('slugger',fastFirst)-sameHand('slugger',changeFirst),batterTimingTuning.readDamage);
+assert.equal(sameHand('patient',changeFirst)-sameHand('patient',fastFirst),batterTimingTuning.readDamage);
+for(const action of [0,1]){
+ const run=timingFixture('slugger',action), play=id=>run.play(run.s.hand.find(c=>c.id===id).uid);
+ assert.ok(play('fast'));assert.equal(run.s.timingState,'ready');
+ assert.ok(play('guard'));assert.equal(run.s.timingState,'ready');
+ assert.equal(run.timingEffect(cards.change).bonus,batterTimingTuning.readDamage);
+ assert.equal(run.damage('change'),cards.change.damage+batterTimingTuning.readDamage);
+ assert.ok(play('fast'));assert.equal(run.s.timingState,'spent');
+ assert.equal(run.intent().firstHit,action?0:5+batterTimingTuning.repeatHit);
+ assert.equal(run.incoming().damage,action?0:batterTimingTuning.repeatHit);
+ assert.equal(run.timingEffect(cards.change),null);
+ assert.ok(run.endTurn());assert.equal(run.s.timingHit,0);
+}
+{
+ const run=new Game(0);run.s.route=[0,1,0];run.s.school=1;run.s.batter=1;run.battle();
+ run.s.hand=[run.instance('change'),run.instance('fast')];
+ assert.ok(run.play(run.s.hand[0].uid));assert.equal(run.s.timingState,'ready');assert.ok(saveRun(run,memory));
+ const resumed=loadRun(memory);assert.equal(resumed.s.timingState,'ready');assert.equal(resumed.damage('fast'),10);
+ assert.ok(resumed.play(resumed.s.hand[0].uid));assert.equal(resumed.s.timingState,'spent');
+ resumed.battle();assert.equal(resumed.s.timingState,'idle');
+}
+setup(['guard','fast'],['gold']);g.s.batter=0;use('guard');g.endTurn();
+ assert.ok(g.s.goldReady,'one ordinary guard can set up the glove');assert.equal(g.damage('fast'),11);
+for(const [family,id] of [['combo','strikeout'],['counter','counterFast'],['magic','meteorFast']]){
+ const run=new Game(0);run.s.school=1;run.battle();run.s.deck.push(id);run.rollRewards();
+ assert.ok(buildPairs[family][0].includes(run.s.choices[0]));
+ assert.notEqual(cardFamily[run.s.choices[1]],family);
+}
+console.log('PASS: 45 cards, 19 items; existing rules and 8 routes, 512 seeds, early rewards, pivot, counter, ember spending, old-save migration, practice at-bat, and batter timing with matched hands');
 `,context);

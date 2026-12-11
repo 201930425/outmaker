@@ -66,12 +66,12 @@ function fieldCue(kind,point,label,sub,finisher=false){
  el.append(ring,text,caption);parent.append(el);
  setTimeout(()=>el.remove(),motionSetting.matches?520:690);
 }
-function cardUseFeedback({def,origin,combo,proc,damage,ward,guard,finisher}){
+function cardUseFeedback({def,origin,combo,proc,damage,ward,guard,note,wardBroken,finisher}){
  const kind=def.magic?'magic':def.pitch?(combo?'combo':'pitch'):def.type==='defense'?'guard':'tactic';
  spendCue(origin,kind);
  const impact=point=>{
   const number=damage>0?'−'+damage:ward>0?'−'+ward:'0';
-  const label=finisher?'아웃!':damage>0?'공략치'+(ward>0?' · 수비 −'+ward:''):ward>0?'상대 수비':'공략치';
+  const label=finisher?'아웃!':wardBroken?'배리어 파괴':note||(damage>0?'공략치'+(ward>0?' · 수비 −'+ward:''):ward>0?'상대 수비':'공략치');
   fieldCue(kind,point,number,label,finisher);
   Sound.card(kind);
   if(proc)Sound.play('proc');

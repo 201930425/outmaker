@@ -228,3 +228,12 @@ dialog.diamond-dialog .catalog-grid.cards-view .catalog-entry .card .card-headin
 @keyframes card-impact{0%{opacity:1;transform:translate(-50%,-39%) scale(.86)}14%{transform:translate(-50%,-46%) scale(1.13)}38%,69%{opacity:1;transform:translate(-50%,-58%) scale(1)}100%{opacity:0;transform:translate(-50%,-81%) scale(.97)}}
 @keyframes card-spark{from{opacity:.92;transform:rotate(45deg) scale(.4)}to{opacity:0;transform:rotate(72deg) scale(1.45)}}
 @media(prefers-reduced-motion:reduce){.fx-field,.fx-ring,.fx-spend{animation:none}.fx-ring{opacity:.45}}
+
+/* Keep text cues small enough for a stacked, narrow batting HUD. */
+.batter-alert .intent[data-kind="wait"] .intent-value,
+.batter-alert .intent[data-kind="prep"] .intent-value{font-size:clamp(12px,1.55vw,20px);font-style:normal;-webkit-text-stroke:2px #121e32}
+.batter-alert .intent[data-kind="prep"] .intent-value{color:#ffce79}
+.batter-alert .batter-timing{margin:0;color:#f8edd3;background:#142742f2;border-left:2px solid #a9b8c8;padding:3px 5px;font-size:clamp(9px,1vw,12px);line-height:1.2;text-align:center;word-break:keep-all}
+.batter-alert .batter-timing[data-ready="true"]{color:#ffe3a8;border-color:#ffc56a}
+.diamond-c #hand .read-cue{display:block;margin-top:1px;color:#15573c}
+.diamond-c #hand .read-cue.risk{color:#872c25}

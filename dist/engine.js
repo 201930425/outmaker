@@ -21,7 +21,27 @@ class Game {
  return allowed[Math.floor(this.random()*allowed.length)].i}
  describeAction(index){const a=this.sEnemy.pattern[index],bonus=this.school.bonus;return {...a,hit:a.hit?a.hit+this.sEnemy.hitBonus+bonus.hit:0,block:a.block?a.block+bonus.block:0}}
  intent(){const a=this.describeAction(this.s.action);const hit=a.hit?a.hit+this.s.enemyBonus:0;
- return {...a,hit,firstHit:Math.max(0,hit-this.s.foeWeak)}}
+ return {...a,hit,firstHit:Math.max(0,hit+(hit?this.s.timingHit||0:0)-this.s.foeWeak)}}
+ forcedNextAttack(a){return a.follow!==undefined&&this.nextIntent().hit>0}
+ get timing(){return batterTiming[this.sEnemy.type]}
+ timingEffect(c){
+  const mode=this.timing;
+  if(!mode||!c.pitch)return null;
+  if(this.s.timingState==='ready'){
+   if(c.pitch===mode.answer)return {bonus:batterTimingTuning.readDamage,label:mode.result};
+   if(c.pitch===mode.bait&&this.intent().hit>0)return {risk:batterTimingTuning.repeatHit};
+  }
+  return null;
+ }
+ advanceTiming(c){
+  const mode=this.timing,s=this.s;
+  if(!mode||!c.pitch)return;
+  if(s.timingState==='ready'){
+   const effect=this.timingEffect(c);
+   if(effect?.risk)s.timingHit=effect.risk;
+   s.timingState='spent';
+  }else if(s.timingState==='idle'&&c.pitch===mode.bait)s.timingState='ready';
+ }
  nextIntent(){return this.describeAction(this.s.nextAction)}
  magicActive(id){const s=this.s,a=this.intent();
  if(id==='ghostSlider')return s.last==='패스트볼'&&s.enemyShield>0;
@@ -32,9 +52,9 @@ class Game {
  return false}
  blockPreview(id){const s=this.s,c=cards[id];
  return (c.block||0)+(id==='tideChange'&&this.magicActive(id)?c.multiBlock:0)+(id==='catcherBlock'&&this.intent().count>=2&&this.intent().hit>0?c.multiBlock:0)+(id==='lowSinker'&&s.defenseCount>0?c.defenseBonus:0)+(id==='dropCurve'&&s.last==='패스트볼'?c.comboBlock:0)+(id==='change'&&s.last&&s.last!==c.pitch?c.comboBlock:0)+(c.pitch&&c.pitch!=='패스트볼'&&s.last&&s.last!==c.pitch&&this.has('tape')&&!s.tapeUsed?3:0)}
- battle(){Object.assign(this.s,{enemy:this.sEnemy.hp,enemyShield:0,hand:[],draw:shuffle(this.s.deck.map(id=>this.instance(id)),()=>this.random()),discard:[],exile:[],last:null,buffs:{},turn:0,phase:'play',captainUsed:false,mittUsed:false,tapeUsed:false,firstPitch:false,echoNext:false,echoReady:false,action:null,nextAction:null,selection:null,choices:[],recommendedCard:null,rewardKinds:{},charge:0,lastFullBlock:false,lastTurnNoDamage:false,goldReady:false});this.nextTurn();this.s.message=`${this.school.name} — ${this.sEnemy.name} 등장`}
+ battle(){Object.assign(this.s,{enemy:this.sEnemy.hp,enemyShield:0,hand:[],draw:shuffle(this.s.deck.map(id=>this.instance(id)),()=>this.random()),discard:[],exile:[],last:null,buffs:{},turn:0,phase:'play',captainUsed:false,mittUsed:false,tapeUsed:false,firstPitch:false,echoNext:false,echoReady:false,action:null,nextAction:null,selection:null,choices:[],recommendedCard:null,rewardKinds:{},charge:0,timingState:'idle',timingHit:0,lastFullBlock:false,lastTurnNoDamage:false,goldReady:false});this.nextTurn();this.s.message=`${this.school.name} — ${this.sEnemy.name} 등장`}
  draw(n){const s=this.s;for(let i=0;i<n;i++){if(!s.draw.length)s.draw=shuffle(s.discard.splice(0),()=>this.random());if(!s.draw.length)break;s.hand.push(s.draw.pop())}}
- nextTurn({block=0,energy=0,double=false,defenseLocked=false,drawBonus=0}={}){const s=this.s;s.turn++;s.echoReady=!!s.echoNext;s.echoNext=false;s.action=s.nextAction??this.rollAction(s.turn);s.nextAction=this.rollAction(s.turn+1,s.action);Object.assign(s,{energy:3+energy,shield:block,textbookUsed:false,power:0,tempo:false,aggressive:false,vulnerable:false,clutch:false,retain:false,doubleReady:false,crisis:0,turnDouble:double,fastCount:0,defenseCount:0,pitchCount:0,nextPitchBonus:0,enemyBonus:0,defenseLocked,lockNext:false,comboUsed:false,notebookUsed:false,usedPitches:[],foeWeak:0,visitDraw:0,discounts:{}});this.draw(5+drawBonus);this.checkCaptain()}
+ nextTurn({block=0,energy=0,double=false,defenseLocked=false,drawBonus=0}={}){const s=this.s;s.turn++;s.echoReady=!!s.echoNext;s.echoNext=false;s.action=s.nextAction??this.rollAction(s.turn);s.nextAction=this.rollAction(s.turn+1,s.action);Object.assign(s,{energy:3+energy,timingHit:0,shield:block,textbookUsed:false,power:0,tempo:false,aggressive:false,vulnerable:false,clutch:false,retain:false,doubleReady:false,crisis:0,turnDouble:double,fastCount:0,defenseCount:0,pitchCount:0,nextPitchBonus:0,enemyBonus:0,defenseLocked,lockNext:false,comboUsed:false,notebookUsed:false,usedPitches:[],foeWeak:0,visitDraw:0,discounts:{}});this.draw(5+drawBonus);this.checkCaptain()}
  checkCaptain(){const s=this.s;if(this.has('captain')&&!s.captainUsed&&s.hp>0&&s.hp<=s.maxHp*.3){s.shield+=10;s.captainUsed=true;return true}return false}
  cost(c,uid){const s=this.s;return Math.max(0,c.cost-(s.tempo&&c.pitch&&s.last&&s.last!==c.pitch?cards.tempo.discount:0)-(this.has('rosin')&&c.pitch==='패스트볼'&&s.fastCount===0?1:0)-(this.textbookReady(c)?counterItemTuning.textbookDiscount:0)-(s.discounts[uid]||0))}
  counterReady(){return this.s.turn===1||this.s.lastTurnNoDamage===true}
@@ -51,7 +71,7 @@ class Game {
  if(c.magic)n+=s.charge*buildTuning.chargeDamage;if(id==='counterFast'&&this.counterReady())n+=c.bonusDamage;
  if(id==='slider'&&combo)n+=c.bonusDamage;if(id==='dropCurve'&&s.last==='패스트볼')n+=c.bonusDamage;if(id==='firstStrike'&&!s.firstPitch)n+=c.bonusDamage;if(id==='splitter'&&s.defenseCount>0)n+=c.bonusDamage;
  if(combo&&this.has('sign'))n+=2;if(s.clutch)n+=s.shield;
- return Math.max(0,n*(s.turnDouble?cards.doubleplay.damageMultiplier:1)*(fast&&s.aggressive?cards.aggressive.damageMultiplier:1)*this.hits(id)-(this.sEnemy.read&&s.last===c.pitch?3:0))}
+ return Math.max(0,n*(s.turnDouble?cards.doubleplay.damageMultiplier:1)*(fast&&s.aggressive?cards.aggressive.damageMultiplier:1)*this.hits(id)-(this.sEnemy.read&&s.last===c.pitch?3:0)+(this.timingEffect(c)?.bonus||0))}
  blockedDamage(id,raw){const bypass=id==='ghostSlider'&&this.magicActive(id)?cards.ghostSlider.pierce:0;return Math.min(this.s.enemyShield,Math.max(0,raw-bypass))}
  damage(id,base){const raw=this.rawDamage(id,base);return raw-this.blockedDamage(id,raw)}
  strike(id,base){
@@ -59,9 +79,9 @@ class Game {
  s.enemyShield-=blocked;const actual=Math.min(s.enemy,damage);s.enemy-=actual;return {damage,actual,blocked}
  }
  damagePreview(id){const c=cards[id];if(c.random){const lo=this.damage(id,c.random[0]),hi=this.damage(id,c.random[1]);return lo===hi&&this.s.enemyShield?String(lo):`${lo}~${hi}`}
- const total=this.damage(id),hits=this.hits(id);return hits>1&&!this.s.enemyShield&&!(this.sEnemy.read&&this.s.last===c.pitch)?`${total/hits} × ${hits} = ${total}`:String(total)}
+ const total=this.damage(id),hits=this.hits(id);return hits>1&&!this.s.enemyShield&&!this.timingEffect(c)?.bonus&&!(this.sEnemy.read&&this.s.last===c.pitch)?`${total/hits} × ${hits} = ${total}`:String(total)}
  play(uid){if(!this.canPlay(uid))return false;const s=this.s,index=s.hand.findIndex(x=>x.uid===uid),card=s.hand[index],c=cards[card.id],id=card.id;const combo=!!c.pitch&&!!s.last&&s.last!==c.pitch,base=c.random?c.random[0]+Math.floor(this.random()*(c.random[1]-c.random[0]+1)):c.damage,hits=this.hits(id),block=this.blockPreview(id),gear=this.gearPitch(c),discounted=this.textbookReady(c)&&c.cost>0;s.energy-=this.cost(c,uid);delete s.discounts[uid];s.hand.splice(index,1);if(discounted)s.textbookUsed=true;
- const spent=c.magic?s.charge:0;const {damage,actual,blocked}=this.strike(id,base);
+ const timing=this.timingEffect(c),spent=c.magic?s.charge:0;const {damage,actual,blocked}=this.strike(id,base);this.advanceTiming(c);
  if(spent)s.charge=0;const beforeCharge=s.charge;if(id==='emberChange')s.charge=Math.min(buildTuning.chargeCap,s.charge+c.chargeGain);const blockedNote=blocked?` / 상대 수비 ${blocked} 소모`:'';
  // Resolve first, then discard. Draw effects cannot redraw their own resolving card.
  if(c.pitch&&s.clutch){s.shield*=cards.clutch.retainPercent/100;s.clutch=false}
@@ -74,7 +94,7 @@ class Game {
  if(c.pitch==='패스트볼'){s.fastCount++;s.aggressive=false}if(!s.usedPitches.includes(c.pitch))s.usedPitches.push(c.pitch);
  if(this.has('notebook')&&!s.notebookUsed&&s.usedPitches.length>=3){s.energy++;s.notebookUsed=true}
  s.last=c.pitch;s.pitchCount++;s.nextPitchBonus=0;const healed=id==='fork'?actual:id==='eclipseFork'?Math.min(c.healCap,actual):0;
- const beforeHeal=s.hp;if(healed)this.heal(healed);const recovery=s.hp-beforeHeal;s.message=`${c.name}${combo?' · 구종 연계':''} — 피해 ${hits>1?`합계 ${damage}`:damage}${recovery?` / 회복 ${recovery}`:''}${blockedNote}${timerTriggered?' / 피치 타이머 · 행동력 +1':''}${spent?` / 불씨 ${spent} 소모`:''}${s.charge>beforeCharge?` / 불씨 +${s.charge-beforeCharge}`:''}${id==='counterFast'&&this.counterReady()?' / 역습 발동':''}${gear?.gold?' / 골든 글러브':''}${gear?.spikes?' / 스파이크':''}${discounted?' / 수비 교본':''}`;
+ const beforeHeal=s.hp;if(healed)this.heal(healed);const recovery=s.hp-beforeHeal;s.message=`${c.name}${combo?' · 구종 연계':''} — 피해 ${hits>1?`합계 ${damage}`:damage}${recovery?` / 회복 ${recovery}`:''}${blockedNote}${timerTriggered?' / 피치 타이머 · 행동력 +1':''}${spent?` / 불씨 ${spent} 소모`:''}${s.charge>beforeCharge?` / 불씨 +${s.charge-beforeCharge}`:''}${id==='counterFast'&&this.counterReady()?' / 역습 발동':''}${gear?.gold?' / 골든 글러브':''}${gear?.spikes?' / 스파이크':''}${discounted?' / 수비 교본':''}${timing?.bonus?' / '+timing.label+' +'+timing.bonus:timing?.risk?' / 상대 첫 타격 +'+timing.risk:''}`;
  }else s.message=`${c.name} 사용`;
  if(id==='organize')s.retain=true;if(id==='doubleplay')s.doubleReady=true;if(id==='power')s.power+=c.bonusDamage;if(id==='tempo')s.tempo=true;
  if(id==='aggressive'){s.aggressive=true;s.vulnerable=true}if(id==='clutch')s.clutch=true;if(id==='crisis')s.crisis+=c.nextEnergy;
@@ -128,7 +148,10 @@ class Game {
   if(s.school===0&&this.isLastBatter){
    s.recommendedCard=find(this.nextSchool.counters);take(s.recommendedCard,'scout');
   }
-  take(find(buildFamilies[primary].ids), 'fit');
+  const [openers,payoffs]=buildPairs[primary];
+  const hasOpener=s.deck.some(id=>openers.includes(id)),hasPayoff=s.deck.some(id=>payoffs.includes(id));
+  const missing=hasOpener&&!hasPayoff?payoffs:hasPayoff&&!hasOpener?openers:null;
+  take((missing&&find(missing))||find(buildFamilies[primary].ids), 'fit');
   take(find(buildFamilies[pivot].ids), 'pivot');
   if(picked.length<3)take(find(buildFamilies.neutral.ids),'neutral');
  }
