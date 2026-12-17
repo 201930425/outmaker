@@ -23,12 +23,4 @@
 
 한 방향만 고집할 필요는 없습니다. 보상 카드를 건너뛰거나 더그아웃에서 카드를 빼면서 덱을 다듬을 수 있습니다. 진행 상황은 플레이한 브라우저에 저장되며, 다른 기기로 동기화되지는 않습니다.
 
-## 로컬 실행과 개발
-
-저장소 루트에서 Node.js로 `node server.cjs`를 실행한 뒤 [http://127.0.0.1:4173](http://127.0.0.1:4173)을 엽니다. 별도 npm 패키지 설치는 필요하지 않습니다.
-
-- **검증:** `node check-rules.cjs`로 게임 규칙을 검증하고, `node check-balance.cjs`로 자동 플레이 결과를 확인합니다.
-- **카드 데이터:** 비용·피해·수비력은 `dist/card-tuning.js`에서 조정합니다. 일러스트는 `dist/card-art/`와 `dist/item-art/`에 따로 있습니다.
-- **배포:** `main`에 푸시하면 GitHub Actions가 규칙을 검증한 뒤 `dist/`를 GitHub Pages에 배포합니다.
-
 [버전별 변경 기록](CHANGELOG.md) · [이전 빌드 실험 기록](playtest/README.md) · [음원 출처 및 라이선스](dist/audio/CREDITS.md)
